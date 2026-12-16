@@ -1,0 +1,6 @@
+# Si la racine du site pointe sur ce dossier (ex. WAMP), on redirige vers public/
+# et on bloque l'accès direct aux dossiers sensibles.
+Options -Indexes
+RewriteEngine On
+RewriteRule ^(app|config|sql)(/|$) - [F,L]
+RewriteRule ^$ public/ [R=302,L]
