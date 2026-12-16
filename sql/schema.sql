@@ -1,4 +1,5 @@
--- Schéma MySQL / MariaDB pour l'application "Mon Emploi du Temps"
+-- Schéma complet (v2) de "Mon Emploi du Temps" pour une NOUVELLE installation.
+-- Base déjà installée en v1 ? Utilisez plutôt sql/migration_v2.sql.
 -- Utilisation : mysql -u root -p < sql/schema.sql
 
 CREATE DATABASE IF NOT EXISTS emploi_du_temps
@@ -6,13 +7,17 @@ CREATE DATABASE IF NOT EXISTS emploi_du_temps
 USE emploi_du_temps;
 
 CREATE TABLE IF NOT EXISTS users (
-  id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  name          VARCHAR(100) NOT NULL,
-  email         VARCHAR(190) NOT NULL,
-  password_hash VARCHAR(255) NOT NULL,
-  week_start_hour TINYINT UNSIGNED NOT NULL DEFAULT 7,
-  week_end_hour   TINYINT UNSIGNED NOT NULL DEFAULT 21,
-  created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  id                INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name              VARCHAR(100) NOT NULL,
+  email             VARCHAR(190) NOT NULL,
+  password_hash     VARCHAR(255) NOT NULL,
+  week_start_hour   TINYINT UNSIGNED NOT NULL DEFAULT 7,
+  week_end_hour     TINYINT UNSIGNED NOT NULL DEFAULT 21,
+  email_verified_at DATETIME NULL,
+  is_admin          TINYINT(1) NOT NULL DEFAULT 0,
+  disabled_at       DATETIME NULL,
+  last_login_at     DATETIME NULL,
+  created_at        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_users_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -25,36 +30,95 @@ CREATE TABLE IF NOT EXISTS categories (
   CONSTRAINT fk_cat_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Un événement est soit ponctuel (recurrence = 'none'), soit hebdomadaire
--- (recurrence = 'weekly') : il se répète alors sur les jours listés dans
--- "weekdays" (1 = lundi ... 7 = dimanche) à partir de start_date et
--- jusqu'à repeat_until (NULL = sans fin).
+-- Créneau ponctuel (recurrence = 'none') ou hebdomadaire (recurrence = 'weekly').
+--  - weekdays       : jours de répétition, 1 = lundi ... 7 = dimanche
+--  - week_interval  : 1 = chaque semaine, 2 = une semaine sur deux (semaines A/B)...
+--  - end_offset_days: 0 = finit le même jour, 1 = finit le lendemain (passe minuit)...
+--  - parent_id / original_date : occurrence d'une série modifiée individuellement
 CREATE TABLE IF NOT EXISTS events (
-  id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  user_id      INT UNSIGNED NOT NULL,
-  category_id  INT UNSIGNED NULL,
-  title        VARCHAR(150) NOT NULL,
-  location     VARCHAR(150) NULL,
-  notes        TEXT NULL,
-  start_date   DATE NOT NULL,
-  start_time   TIME NOT NULL,
-  end_time     TIME NOT NULL,
-  recurrence   ENUM('none','weekly') NOT NULL DEFAULT 'none',
-  weekdays     VARCHAR(13) NULL,
-  repeat_until DATE NULL,
-  created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  id               INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id          INT UNSIGNED NOT NULL,
+  category_id      INT UNSIGNED NULL,
+  parent_id        INT UNSIGNED NULL,
+  original_date    DATE NULL,
+  title            VARCHAR(150) NOT NULL,
+  location         VARCHAR(150) NULL,
+  notes            TEXT NULL,
+  start_date       DATE NOT NULL,
+  start_time       TIME NOT NULL,
+  end_time         TIME NOT NULL,
+  end_offset_days  TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  recurrence       ENUM('none','weekly') NOT NULL DEFAULT 'none',
+  weekdays         VARCHAR(13) NULL,
+  week_interval    TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  repeat_until     DATE NULL,
+  reminder_minutes SMALLINT UNSIGNED NULL,
+  created_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   KEY idx_events_user_date (user_id, start_date),
-  CONSTRAINT fk_ev_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-  CONSTRAINT fk_ev_cat  FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
+  KEY idx_events_reminder (reminder_minutes),
+  CONSTRAINT fk_ev_user   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_ev_cat    FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL,
+  CONSTRAINT fk_ev_parent FOREIGN KEY (parent_id) REFERENCES events(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Occurrences supprimées d'un événement récurrent (ex. cours annulé un jour précis)
+-- Occurrences retirées d'une série (supprimées ou modifiées individuellement)
 CREATE TABLE IF NOT EXISTS event_exceptions (
   event_id       INT UNSIGNED NOT NULL,
   exception_date DATE NOT NULL,
   PRIMARY KEY (event_id, exception_date),
   CONSTRAINT fk_exc_event FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tâches, éventuellement liées à un créneau (et à une date précise pour une série)
+CREATE TABLE IF NOT EXISTS tasks (
+  id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id    INT UNSIGNED NOT NULL,
+  event_id   INT UNSIGNED NULL,
+  occ_date   DATE NULL,
+  title      VARCHAR(200) NOT NULL,
+  due_date   DATE NULL,
+  done_at    DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_tasks_user (user_id, done_at, due_date),
+  KEY idx_tasks_event (event_id, occ_date),
+  CONSTRAINT fk_task_user  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_task_event FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Jetons envoyés par email (vérification d'adresse, mot de passe oublié). Seul le hash est stocké.
+CREATE TABLE IF NOT EXISTS user_tokens (
+  id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id    INT UNSIGNED NOT NULL,
+  type       ENUM('verify','reset') NOT NULL,
+  token_hash CHAR(64) NOT NULL,
+  expires_at DATETIME NOT NULL,
+  used_at    DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_token_hash (token_hash),
+  KEY idx_tokens_user (user_id, type),
+  CONSTRAINT fk_tok_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Clés d'accès à l'API JSON. Seul le hash est stocké.
+CREATE TABLE IF NOT EXISTS api_tokens (
+  id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id      INT UNSIGNED NOT NULL,
+  name         VARCHAR(60) NOT NULL,
+  token_hash   CHAR(64) NOT NULL,
+  last_used_at DATETIME NULL,
+  created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_api_hash (token_hash),
+  CONSTRAINT fk_api_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Rappels déjà envoyés (évite les doublons quand la tâche cron repasse)
+CREATE TABLE IF NOT EXISTS reminder_log (
+  event_id INT UNSIGNED NOT NULL,
+  occ_date DATE NOT NULL,
+  sent_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (event_id, occ_date),
+  CONSTRAINT fk_rem_event FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Limitation des tentatives de connexion (anti force brute)

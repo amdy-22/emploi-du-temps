@@ -12,9 +12,22 @@ return [
     'app' => [
         'name'     => 'Mon Emploi du Temps',
         'timezone' => 'Africa/Porto-Novo',
+        // Adresse publique du site, SANS slash final. Sert aux liens envoyés par email
+        // et à la tâche cron des rappels. Ex. : https://monedt.alwaysdata.net
+        'url'      => 'http://localhost:8000',
         // Mettre à false pour fermer les inscriptions publiques
         'registration_open' => true,
+        // Exiger la confirmation de l'adresse email avant de pouvoir se connecter
+        'require_email_verification' => true,
         // Affiche les erreurs PHP détaillées (à désactiver en production)
         'debug' => false,
+    ],
+    'mail' => [
+        // Clé API Brevo (https://app.brevo.com > SMTP & API > Clés API).
+        // Vide = les emails sont écrits dans storage/mail.log (pratique en local).
+        'brevo_api_key' => '',
+        // Expéditeur : l'adresse doit être validée dans Brevo (Expéditeurs & domaines)
+        'from_email' => 'no-reply@example.com',
+        'from_name'  => 'Mon Emploi du Temps',
     ],
 ];

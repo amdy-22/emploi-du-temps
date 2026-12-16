@@ -14,12 +14,12 @@ if (is_post()) {
         $st = db()->prepare('DELETE FROM categories WHERE id = ? AND user_id = ?');
         $st->execute([$id, $uid]);
         flash('success', 'Catégorie supprimée. Ses créneaux sont conservés sans catégorie.');
-        redirect('categories.php');
+        redirect('categories');
     }
 
     if ($name === '' || mb_strlen($name) > 60) {
         flash('error', 'Le nom doit contenir entre 1 et 60 caractères.');
-        redirect('categories.php');
+        redirect('categories');
     }
     if (!valid_color($color)) $color = '#4f46e5';
 
@@ -40,7 +40,7 @@ if (is_post()) {
             throw $e;
         }
     }
-    redirect('categories.php');
+    redirect('categories');
 }
 
 $st = db()->prepare(
@@ -53,7 +53,7 @@ $st = db()->prepare(
 $st->execute([$uid]);
 $categories = $st->fetchAll();
 
-render_header('Catégories', $user);
+render_header('Catégories', $user, 'categories');
 ?>
 <div class="page-head">
   <h1>Catégories</h1>

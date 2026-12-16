@@ -1,11 +1,12 @@
 <?php
 require __DIR__ . '/../app/bootstrap.php';
 
-if (current_user()) redirect('week.php');
+if (current_user()) redirect('week');
 
-$open = $GLOBALS['config']['app']['registration_open'] ?? true;
+$open = (bool)config('app.registration_open', true);
 $errors = [];
 $name = $email = '';
+$sent = false;
 
 if ($open && is_post()) {
     csrf_check();
@@ -22,23 +23,27 @@ if ($open && is_post()) {
     if (!$errors) {
         $st = db()->prepare('SELECT 1 FROM users WHERE email = ?');
         $st->execute([$email]);
-        if ($st->fetchColumn()) {
-            $errors['email'] = 'Un compte existe déjà avec cette adresse.';
-        }
+        if ($st->fetchColumn()) $errors['email'] = 'Un compte existe déjà avec cette adresse.';
     }
 
     if (!$errors) {
         $pdo = db();
         $pdo->beginTransaction();
-        $st = $pdo->prepare('INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)');
-        $st->execute([$name, $email, password_hash($pass, PASSWORD_DEFAULT)]);
+        $pdo->prepare('INSERT INTO users (name, email, password_hash, email_verified_at) VALUES (?, ?, ?, ?)')
+            ->execute([$name, $email, password_hash($pass, PASSWORD_DEFAULT), verification_required() ? null : date('Y-m-d H:i:s')]);
         $uid = (int)$pdo->lastInsertId();
         create_default_categories($uid);
         $pdo->commit();
 
-        login_user($uid);
-        flash('success', 'Bienvenue ' . $name . ' ! Ajoutez votre premier créneau.');
-        redirect('week.php');
+        if (verification_required()) {
+            send_verification_email(['id' => $uid, 'name' => $name, 'email' => $email]);
+            $_SESSION['pending_verify'] = $uid;
+            $sent = true;
+        } else {
+            login_user($uid);
+            flash('success', 'Bienvenue ' . $name . ' ! Ajoutez votre premier créneau.');
+            redirect('week');
+        }
     }
 }
 
@@ -46,10 +51,17 @@ render_header('Créer un compte');
 ?>
 <div class="auth-card">
   <h1><?= e(app_name()) ?></h1>
-  <p class="muted">Créez votre compte et organisez votre semaine.</p>
-<?php if (!$open): ?>
+<?php if ($sent): ?>
+  <div class="flash flash-success">Compte créé ! Un email de confirmation a été envoyé à <strong><?= e($email) ?></strong>.</div>
+  <p>Cliquez sur le lien qu'il contient pour activer votre compte. Pensez à regarder dans les courriers indésirables.</p>
+  <form method="post" action="verify">
+    <?= csrf_field() ?>
+    <button type="submit" name="action" value="resend" class="btn btn-block">Renvoyer l'email</button>
+  </form>
+<?php elseif (!$open): ?>
   <div class="flash flash-info">Les inscriptions sont fermées pour le moment.</div>
 <?php else: ?>
+  <p class="muted">Créez votre compte et organisez votre semaine.</p>
   <form method="post" novalidate>
     <?= csrf_field() ?>
     <label>Nom
@@ -71,6 +83,6 @@ render_header('Créer un compte');
     <button type="submit" class="btn btn-primary btn-block">Créer mon compte</button>
   </form>
 <?php endif; ?>
-  <p class="auth-switch">Déjà inscrit ? <a href="login.php">Se connecter</a></p>
+  <p class="auth-switch">Déjà inscrit ? <a href="login">Se connecter</a></p>
 </div>
 <?php render_footer();

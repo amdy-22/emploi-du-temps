@@ -1,10 +1,12 @@
 <?php
 declare(strict_types=1);
 
-function render_header(string $title, ?array $user = null): void
+const HOUR_PX = 56;
+
+function render_header(string $title, ?array $user = null, string $active = ''): void
 {
     $flashes = take_flashes();
-    $page = basename($_SERVER['SCRIPT_NAME'] ?? '');
+    $agenda = in_array($active, ['day', 'week', 'month', 'list'], true);
     ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -12,18 +14,37 @@ function render_header(string $title, ?array $user = null): void
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= e($title) ?> · <?= e(app_name()) ?></title>
-  <link rel="stylesheet" href="assets/style.css">
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('theme'); } catch (e) {}
+      if (!t) t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <link rel="stylesheet" href="assets/style.css?v=2">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
 </head>
-<body class="<?= $user ? 'is-app' : 'is-guest' ?>">
+<body class="<?= $user ? 'is-app' : 'is-guest' ?>" data-csrf="<?= e(csrf_token()) ?>">
+  <div class="offline-banner" hidden>Hors ligne : vous consultez la dernière version enregistrée.</div>
 <?php if ($user): ?>
   <header class="topbar">
-    <a class="brand" href="week.php"><span class="brand-dot"></span><?= e(app_name()) ?></a>
+    <a class="brand" href="week"><span class="brand-dot"></span><?= e(app_name()) ?></a>
     <nav class="nav">
-      <a href="week.php" class="<?= $page === 'week.php' ? 'active' : '' ?>">Semaine</a>
-      <a href="list.php" class="<?= $page === 'list.php' ? 'active' : '' ?>">Liste</a>
-      <a href="categories.php" class="<?= $page === 'categories.php' ? 'active' : '' ?>">Catégories</a>
-      <a href="account.php" class="<?= $page === 'account.php' ? 'active' : '' ?>">Compte</a>
-      <form method="post" action="logout.php" class="inline">
+      <a href="week" class="<?= $agenda ? 'active' : '' ?>">Agenda</a>
+      <a href="tasks" class="<?= $active === 'tasks' ? 'active' : '' ?>">Tâches</a>
+      <a href="stats" class="<?= $active === 'stats' ? 'active' : '' ?>">Statistiques</a>
+      <a href="import" class="<?= $active === 'import' ? 'active' : '' ?>">Importer</a>
+      <a href="categories" class="<?= $active === 'categories' ? 'active' : '' ?>">Catégories</a>
+      <a href="account" class="<?= $active === 'account' ? 'active' : '' ?>">Compte</a>
+      <?php if (!empty($user['is_admin'])): ?>
+        <a href="admin" class="<?= $active === 'admin' ? 'active' : '' ?>">Admin</a>
+      <?php endif; ?>
+      <button type="button" class="link theme-toggle" title="Mode clair / sombre" aria-label="Changer de thème"></button>
+      <form method="post" action="logout" class="inline">
         <?= csrf_field() ?>
         <button type="submit" class="link">Déconnexion</button>
       </form>
@@ -41,7 +62,19 @@ function render_footer(): void
 {
     ?>
   </main>
-  <script src="assets/app.js"></script>
+  <div class="modal" id="scope-modal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="scope-title">
+      <h2 id="scope-title">Créneau récurrent</h2>
+      <p class="muted">Appliquer ce déplacement à :</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" data-scope="occurrence">Cette occurrence seulement</button>
+        <button type="button" class="btn" data-scope="series">Toute la série</button>
+        <button type="button" class="btn" data-scope="">Annuler</button>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+  <script src="assets/app.js?v=2"></script>
 </body>
 </html>
 <?php
@@ -50,4 +83,147 @@ function render_footer(): void
 function field_error(array $errors, string $key): string
 {
     return isset($errors[$key]) ? '<p class="field-error">' . e($errors[$key]) . '</p>' : '';
+}
+
+/** Onglets Jour / Semaine / Mois / Liste. */
+function view_switch(string $active, DateTimeImmutable $date): string
+{
+    $d = e($date->format('Y-m-d'));
+    $tabs = ['day' => 'Jour', 'week' => 'Semaine', 'month' => 'Mois', 'list' => 'Liste'];
+    $html = '<div class="segmented" role="tablist">';
+    foreach ($tabs as $k => $label) {
+        $param = $k === 'list' ? 'from' : 'date';
+        $html .= '<a href="' . $k . '?' . $param . '=' . $d . '" class="' . ($k === $active ? 'on' : '') . '">' . $label . '</a>';
+    }
+    return $html . '</div>';
+}
+
+/** Plage horaire à afficher : préférences de l'utilisateur, élargie si un créneau déborde. */
+function grid_hours(array $user, array $byDay): array
+{
+    $startH = (int)$user['week_start_hour'];
+    $endH = (int)$user['week_end_hour'];
+    foreach ($byDay as $segs) {
+        foreach ($segs as $s) {
+            // La suite d'un créneau de nuit (0h-6h) n'oblige pas à afficher la nuit entière :
+            // elle est montrée en haut de la colonne avec la mention "(suite)".
+            if (!$s['cont_before']) $startH = min($startH, intdiv($s['seg_start'], 60));
+            $endH = $s['cont_after']
+                ? max($endH, min(24, intdiv($s['seg_start'], 60) + 2))
+                : max($endH, (int)ceil($s['seg_end'] / 60));
+        }
+    }
+    return [$startH, min(24, max($endH, $startH + 1))];
+}
+
+/**
+ * Grille horaire (vue semaine ou jour).
+ * @param DateTimeImmutable[] $days
+ */
+function render_time_grid(array $days, array $byDay, array $user, array $taskCounts): void
+{
+    [$startH, $endH] = grid_hours($user, $byDay);
+    $today = (new DateTimeImmutable('today'))->format('Y-m-d');
+    $cols = count($days);
+    // Zoom d'impression pour que la grille tienne sur une page A4 paysage (~620 px utiles)
+    $printZoom = round(min(1, 620 / (($endH - $startH) * HOUR_PX + 60)), 3);
+    ?>
+<div class="grid <?= $cols === 1 ? 'grid-day' : '' ?>" style="--hour: <?= HOUR_PX ?>px; --cols: <?= $cols ?>; --print-zoom: <?= $printZoom ?>"
+     data-start-hour="<?= $startH ?>" data-end-hour="<?= $endH ?>">
+  <div class="grid-head">
+    <div class="corner"></div>
+    <?php foreach ($days as $d): $k = $d->format('Y-m-d'); ?>
+      <a class="day-head <?= $k === $today ? 'is-today' : '' ?>" href="day?date=<?= e($k) ?>">
+        <span><?= JOURS_COURTS[(int)$d->format('N')] ?></span>
+        <strong><?= (int)$d->format('j') ?></strong>
+      </a>
+    <?php endforeach; ?>
+  </div>
+  <div class="grid-body" style="height: <?= ($endH - $startH) * HOUR_PX ?>px">
+    <div class="hours">
+      <?php for ($h = $startH; $h < $endH; $h++): ?>
+        <div class="hour-label" style="top: <?= ($h - $startH) * HOUR_PX ?>px"><?= sprintf('%02d:00', $h) ?></div>
+      <?php endfor; ?>
+    </div>
+    <?php foreach ($days as $d): $k = $d->format('Y-m-d'); ?>
+      <div class="day-col <?= $k === $today ? 'is-today' : '' ?>" data-date="<?= e($k) ?>">
+        <?php for ($h = $startH; $h < $endH; $h++): ?>
+          <a class="slot" style="top: <?= ($h - $startH) * HOUR_PX ?>px"
+             href="event?date=<?= e($k) ?>&amp;start=<?= sprintf('%02d:00', $h) ?>"
+             title="Ajouter un créneau le <?= e(date_fr($d)) ?> à <?= $h ?>h" aria-label="Ajouter à <?= $h ?>h"></a>
+        <?php endfor; ?>
+        <?php foreach (layout_day($byDay[$k] ?? []) as $s):
+            // Partie visible du segment dans la plage affichée
+            $vs = max($s['seg_start'], $startH * 60);
+            $ve = min($s['seg_end'], $endH * 60);
+            if ($ve <= $vs) {
+                if ($s['cont_before']) { $vs = $startH * 60; $ve = $vs + 30; }
+                else { $ve = $endH * 60; $vs = $ve - 30; }
+            }
+            $top = ($vs - $startH * 60) / 60 * HOUR_PX;
+            $height = max(22, ($ve - $vs) / 60 * HOUR_PX - 2);
+            $w = 100 / $s['lanes'];
+            $short = $height < 44;
+            $drag = !$s['cont_before'] && !$s['cont_after'];
+            $tasks = task_count_for($taskCounts, $s);
+            $label = $s['cont_before'] ? '(suite) jusqu\'à ' . $s['end_dt']->format('H:i')
+                : ($s['cont_after'] ? $s['start_dt']->format('H:i') . ' → ' . date_short($s['end_dt']) . ' ' . $s['end_dt']->format('H:i')
+                : $s['start_dt']->format('H:i') . '–' . $s['end_dt']->format('H:i'));
+        ?>
+          <a class="event <?= $short ? 'is-short' : '' ?> <?= $drag ? 'is-draggable' : '' ?> <?= $s['cont_before'] ? 'cont-before' : '' ?> <?= $s['cont_after'] ? 'cont-after' : '' ?>"
+             href="event?id=<?= (int)$s['id'] ?>&amp;occ=<?= e($s['occ_date']) ?>" draggable="false"
+             data-id="<?= (int)$s['id'] ?>" data-occ="<?= e($s['occ_date']) ?>"
+             data-recurring="<?= $s['recurrence'] === 'weekly' ? '1' : '0' ?>"
+             data-start="<?= $s['seg_start'] ?>" data-end="<?= $s['seg_end'] ?>"
+             style="top: <?= $top ?>px; height: <?= $height ?>px; left: calc(<?= $s['lane'] * $w ?>% + 2px); width: calc(<?= $w ?>% - 4px); background: <?= e($s['color']) ?>; color: <?= text_on($s['color']) ?>">
+            <span class="ev-time"><?= e($label) ?><?= $s['recurrence'] === 'weekly' ? ' ↻' : '' ?><?= $s['parent_id'] ? ' ✎' : '' ?><?= $s['reminder_minutes'] !== null ? ' 🔔' : '' ?></span>
+            <span class="ev-title"><?= e($s['title']) ?><?= $tasks ? ' <b class="ev-tasks">☑ ' . $tasks . '</b>' : '' ?></span>
+            <?php if ($s['location'] && !$short): ?><span class="ev-loc"><?= e($s['location']) ?></span><?php endif; ?>
+            <?php if ($drag): ?><span class="ev-resize" aria-hidden="true"></span><?php endif; ?>
+          </a>
+        <?php endforeach; ?>
+      </div>
+    <?php endforeach; ?>
+  </div>
+</div>
+<?php
+}
+
+/** Liste d'occurrences façon agenda (mobile, vue liste, vue jour). */
+function render_agenda_items(array $occs, array $taskCounts): void
+{
+    foreach ($occs as $o):
+        $tasks = task_count_for($taskCounts, $o); ?>
+      <a class="agenda-item" href="event?id=<?= (int)$o['id'] ?>&amp;occ=<?= e($o['occ_date']) ?>" style="border-left-color: <?= e($o['color']) ?>">
+        <span class="agenda-time"><?= e(occ_time_label($o)) ?></span>
+        <span class="agenda-title"><?= e($o['title']) ?><?= $o['recurrence'] === 'weekly' ? ' <small>↻</small>' : '' ?><?= $tasks ? ' <small class="ev-tasks">☑ ' . $tasks . '</small>' : '' ?></span>
+        <span class="agenda-loc"><?= e(implode(' · ', array_filter([$o['category_name'] ?? null, $o['location']]))) ?></span>
+      </a>
+<?php endforeach;
+}
+
+/** Barre de résumé des heures planifiées par catégorie. */
+function render_summary(array $occs, DateTimeImmutable $from, DateTimeImmutable $to): void
+{
+    $start = $from->setTime(0, 0);
+    $end = $to->setTime(0, 0)->modify('+1 day');
+    $totals = [];
+    $total = 0;
+    foreach ($occs as $o) {
+        $s = max($o['start_dt'], $start);
+        $e = min($o['end_dt'], $end);
+        $m = (int)(($e->getTimestamp() - $s->getTimestamp()) / 60);
+        if ($m <= 0) continue;
+        $k = $o['category_name'] ?? 'Sans catégorie';
+        $totals[$k] ??= ['min' => 0, 'color' => $o['color']];
+        $totals[$k]['min'] += $m;
+        $total += $m;
+    }
+    if (!$totals) return;
+    uasort($totals, fn($a, $b) => $b['min'] <=> $a['min']);
+    echo '<div class="summary"><span class="summary-total">' . fmt_duration($total) . ' planifiées</span>';
+    foreach ($totals as $name => $t) {
+        echo '<span class="chip"><i style="background:' . e($t['color']) . '"></i>' . e($name) . ' · ' . fmt_duration($t['min']) . '</span>';
+    }
+    echo '</div>';
 }

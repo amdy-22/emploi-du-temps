@@ -4,6 +4,18 @@ declare(strict_types=1);
 const JOURS = [1 => 'Lundi', 2 => 'Mardi', 3 => 'Mercredi', 4 => 'Jeudi', 5 => 'Vendredi', 6 => 'Samedi', 7 => 'Dimanche'];
 const JOURS_COURTS = [1 => 'Lun', 2 => 'Mar', 3 => 'Mer', 4 => 'Jeu', 5 => 'Ven', 6 => 'Sam', 7 => 'Dim'];
 const MOIS = [1 => 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const REMINDER_CHOICES = [5 => '5 min avant', 10 => '10 min avant', 15 => '15 min avant', 30 => '30 min avant',
+                          60 => '1 h avant', 120 => '2 h avant', 1440 => 'La veille (24 h avant)'];
+
+function config(string $path, mixed $default = null): mixed
+{
+    $v = $GLOBALS['config'];
+    foreach (explode('.', $path) as $k) {
+        if (!is_array($v) || !array_key_exists($k, $v)) return $default;
+        $v = $v[$k];
+    }
+    return $v;
+}
 
 function e(?string $s): string
 {
@@ -12,7 +24,19 @@ function e(?string $s): string
 
 function app_name(): string
 {
-    return $GLOBALS['config']['app']['name'] ?? 'Mon Emploi du Temps';
+    return (string)config('app.name', 'Mon Emploi du Temps');
+}
+
+/** URL absolue d'une page (pour les emails et le cron). */
+function app_url(string $path = ''): string
+{
+    $base = rtrim((string)config('app.url', ''), '/');
+    if ($base === '' && !empty($_SERVER['HTTP_HOST'])) {
+        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
+        $base = $scheme . '://' . $_SERVER['HTTP_HOST'] . $dir;
+    }
+    return $base . '/' . ltrim($path, '/');
 }
 
 function is_post(): bool
@@ -32,6 +56,15 @@ function input(string $key, string $default = ''): string
     return is_string($v) ? trim($v) : $default;
 }
 
+function json_response(array $data, int $status = 200): never
+{
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
 /* ---------- CSRF ---------- */
 
 function csrf_token(): string
@@ -47,11 +80,15 @@ function csrf_field(): string
     return '<input type="hidden" name="csrf" value="' . e(csrf_token()) . '">';
 }
 
+function csrf_valid(?string $t): bool
+{
+    return is_string($t) && $t !== '' && hash_equals(csrf_token(), $t);
+}
+
 function csrf_check(): void
 {
-    $t = $_POST['csrf'] ?? '';
-    if (!is_string($t) || !hash_equals(csrf_token(), $t)) {
-        http_response_code(419);
+    if (!csrf_valid($_POST['csrf'] ?? null)) {
+        http_response_code(403);
         exit('Session expirée ou requête invalide. Rechargez la page et réessayez.');
     }
 }
@@ -72,17 +109,17 @@ function take_flashes(): array
 
 /* ---------- Dates ---------- */
 
-function parse_date(?string $s): ?DateTimeImmutable
+function parse_date(mixed $s): ?DateTimeImmutable
 {
-    if (!$s) return null;
+    if (!is_string($s) || $s === '') return null;
     $d = DateTimeImmutable::createFromFormat('!Y-m-d', $s);
     return ($d && $d->format('Y-m-d') === $s) ? $d : null;
 }
 
-function parse_time(?string $s): ?string
+function parse_time(mixed $s): ?string
 {
-    if (!$s) return null;
-    if (preg_match('/^([01]\d|2[0-3]):([0-5]\d)(:00)?$/', $s, $m)) {
+    if (!is_string($s) || $s === '') return null;
+    if (preg_match('/^([01]\d|2[0-3]):([0-5]\d)(:\d\d)?$/', $s, $m)) {
         return $m[1] . ':' . $m[2];
     }
     return null;
@@ -99,9 +136,20 @@ function hm(string $time): string
     return substr($time, 0, 5);
 }
 
+function minutes_to_hm(int $m): string
+{
+    $m = max(0, min(1439, $m));
+    return sprintf('%02d:%02d', intdiv($m, 60), $m % 60);
+}
+
 function monday_of(DateTimeImmutable $d): DateTimeImmutable
 {
-    return $d->modify('-' . ((int)$d->format('N') - 1) . ' days');
+    return $d->setTime(0, 0)->modify('-' . ((int)$d->format('N') - 1) . ' days');
+}
+
+function days_between(string $a, string $b): int
+{
+    return (int)(new DateTimeImmutable($a))->diff(new DateTimeImmutable($b))->format('%r%a');
 }
 
 function date_fr(DateTimeImmutable $d, bool $withDay = true): string
@@ -109,6 +157,20 @@ function date_fr(DateTimeImmutable $d, bool $withDay = true): string
     $s = (int)$d->format('j') . ' ' . MOIS[(int)$d->format('n')] . ' ' . $d->format('Y');
     return $withDay ? JOURS[(int)$d->format('N')] . ' ' . $s : $s;
 }
+
+function date_short(DateTimeImmutable $d): string
+{
+    return JOURS_COURTS[(int)$d->format('N')] . ' ' . (int)$d->format('j') . ' ' . MOIS[(int)$d->format('n')];
+}
+
+function fmt_duration(int $m): string
+{
+    $h = intdiv($m, 60);
+    $r = $m % 60;
+    return $h . 'h' . ($r ? str_pad((string)$r, 2, '0', STR_PAD_LEFT) : '');
+}
+
+/* ---------- Divers ---------- */
 
 function valid_color(string $c): bool
 {
@@ -127,4 +189,18 @@ function text_on(string $hex): string
 function client_ip(): string
 {
     return substr($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0', 0, 45);
+}
+
+/** Minuscules sans accents, pour comparer des libellés ("Catégorie" == "categorie"). */
+function normalize_label(string $s): string
+{
+    $s = mb_strtolower(trim($s));
+    $s = strtr($s, ['à' => 'a', 'â' => 'a', 'ä' => 'a', 'é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e',
+        'î' => 'i', 'ï' => 'i', 'ô' => 'o', 'ö' => 'o', 'ù' => 'u', 'û' => 'u', 'ü' => 'u', 'ç' => 'c', '’' => "'"]);
+    return preg_replace('/[^a-z0-9]+/', '_', $s) ?? $s;
+}
+
+function random_token(): string
+{
+    return bin2hex(random_bytes(32));
 }

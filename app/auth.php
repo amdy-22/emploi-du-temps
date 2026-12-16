@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 const MAX_LOGIN_ATTEMPTS = 5;      // par email + IP
 const LOGIN_WINDOW_MIN   = 15;     // fenêtre en minutes
+const VERIFY_TOKEN_HOURS = 48;
+const RESET_TOKEN_MINUTES = 60;
+
+/* ---------- Utilisateur courant ---------- */
 
 function current_user(): ?array
 {
@@ -10,10 +14,12 @@ function current_user(): ?array
     if ($user === false) {
         $user = null;
         if (!empty($_SESSION['user_id'])) {
-            $st = db()->prepare('SELECT id, name, email, week_start_hour, week_end_hour FROM users WHERE id = ?');
+            $st = db()->prepare('SELECT id, name, email, week_start_hour, week_end_hour, email_verified_at, is_admin, disabled_at
+                                   FROM users WHERE id = ?');
             $st->execute([$_SESSION['user_id']]);
             $user = $st->fetch() ?: null;
-            if (!$user) {
+            if (!$user || $user['disabled_at']) {
+                $user = null;
                 unset($_SESSION['user_id']);
             }
         }
@@ -26,7 +32,17 @@ function require_login(): array
     $u = current_user();
     if (!$u) {
         flash('info', 'Connectez-vous pour accéder à votre emploi du temps.');
-        redirect('login.php');
+        redirect('login');
+    }
+    return $u;
+}
+
+function require_admin(): array
+{
+    $u = require_login();
+    if (empty($u['is_admin'])) {
+        http_response_code(403);
+        exit('Accès réservé aux administrateurs.');
     }
     return $u;
 }
@@ -36,6 +52,7 @@ function login_user(int $id): void
     session_regenerate_id(true);
     $_SESSION['user_id'] = $id;
     unset($_SESSION['csrf']);
+    db()->prepare('UPDATE users SET last_login_at = NOW() WHERE id = ?')->execute([$id]);
 }
 
 function logout_user(): void
@@ -46,31 +63,33 @@ function logout_user(): void
     session_regenerate_id(true);
 }
 
+function verification_required(): bool
+{
+    return (bool)config('app.require_email_verification', true);
+}
+
+/* ---------- Anti force brute ---------- */
+
 function too_many_attempts(string $email): bool
 {
     $st = db()->prepare(
         'SELECT COUNT(*) FROM login_attempts
-         WHERE (email = ? OR ip = ?) AND attempted_at > (NOW() - INTERVAL ' . LOGIN_WINDOW_MIN . ' MINUTE)'
+         WHERE ip = ? AND attempted_at > (NOW() - INTERVAL ' . LOGIN_WINDOW_MIN . ' MINUTE)'
     );
-    $st->execute([$email, client_ip()]);
-    return (int)$st->fetchColumn() >= MAX_LOGIN_ATTEMPTS * 2
-        || count_attempts_for($email) >= MAX_LOGIN_ATTEMPTS;
-}
+    $st->execute([client_ip()]);
+    if ((int)$st->fetchColumn() >= MAX_LOGIN_ATTEMPTS * 4) return true;
 
-function count_attempts_for(string $email): int
-{
     $st = db()->prepare(
         'SELECT COUNT(*) FROM login_attempts
          WHERE email = ? AND ip = ? AND attempted_at > (NOW() - INTERVAL ' . LOGIN_WINDOW_MIN . ' MINUTE)'
     );
     $st->execute([$email, client_ip()]);
-    return (int)$st->fetchColumn();
+    return (int)$st->fetchColumn() >= MAX_LOGIN_ATTEMPTS;
 }
 
 function record_failed_attempt(string $email): void
 {
     db()->prepare('INSERT INTO login_attempts (email, ip) VALUES (?, ?)')->execute([$email, client_ip()]);
-    // Petit nettoyage des vieilles lignes
     if (random_int(1, 50) === 1) {
         db()->exec('DELETE FROM login_attempts WHERE attempted_at < (NOW() - INTERVAL 1 DAY)');
     }
@@ -78,8 +97,95 @@ function record_failed_attempt(string $email): void
 
 function clear_attempts(string $email): void
 {
-    db()->prepare('DELETE FROM login_attempts WHERE email = ? AND ip = ?')->execute([$email, client_ip()]);
+    db()->prepare('DELETE FROM login_attempts WHERE email = ?')->execute([$email]);
 }
+
+/* ---------- Jetons envoyés par email ---------- */
+
+function create_user_token(int $userId, string $type, int $minutes): string
+{
+    $token = random_token();
+    db()->prepare('DELETE FROM user_tokens WHERE user_id = ? AND type = ?')->execute([$userId, $type]);
+    db()->prepare('INSERT INTO user_tokens (user_id, type, token_hash, expires_at)
+                   VALUES (?, ?, ?, NOW() + INTERVAL ' . (int)$minutes . ' MINUTE)')
+        ->execute([$userId, $type, hash('sha256', $token)]);
+    return $token;
+}
+
+/** Retourne la ligne du jeton s'il est valide (non expiré, non utilisé). */
+function find_valid_token(string $token, string $type): ?array
+{
+    if (!preg_match('/^[a-f0-9]{64}$/', $token)) return null;
+    $st = db()->prepare('SELECT * FROM user_tokens
+                          WHERE token_hash = ? AND type = ? AND used_at IS NULL AND expires_at > NOW()');
+    $st->execute([hash('sha256', $token), $type]);
+    return $st->fetch() ?: null;
+}
+
+function consume_token(int $tokenId): void
+{
+    db()->prepare('UPDATE user_tokens SET used_at = NOW() WHERE id = ?')->execute([$tokenId]);
+}
+
+function send_verification_email(array $user): bool
+{
+    $token = create_user_token((int)$user['id'], 'verify', VERIFY_TOKEN_HOURS * 60);
+    $url = app_url('verify?token=' . $token);
+    $html = mail_layout(
+        'Confirmez votre adresse email',
+        '<p>Bonjour ' . e($user['name']) . ',</p><p>Merci pour votre inscription. Cliquez sur le bouton ci-dessous pour activer votre compte. Le lien est valable ' . VERIFY_TOKEN_HOURS . ' heures.</p>',
+        $url, 'Activer mon compte'
+    );
+    $text = "Bonjour {$user['name']},\n\nActivez votre compte en ouvrant ce lien (valable " . VERIFY_TOKEN_HOURS . " h) :\n$url\n";
+    return send_mail($user['email'], $user['name'], 'Activez votre compte ' . app_name(), $html, $text);
+}
+
+function send_reset_email(array $user): bool
+{
+    $token = create_user_token((int)$user['id'], 'reset', RESET_TOKEN_MINUTES);
+    $url = app_url('reset?token=' . $token);
+    $html = mail_layout(
+        'Réinitialiser votre mot de passe',
+        '<p>Bonjour ' . e($user['name']) . ',</p><p>Une demande de réinitialisation du mot de passe a été faite pour votre compte. Le lien est valable ' . RESET_TOKEN_MINUTES . ' minutes.</p><p>Si vous n\'êtes pas à l\'origine de cette demande, ignorez simplement cet email.</p>',
+        $url, 'Choisir un nouveau mot de passe'
+    );
+    $text = "Bonjour {$user['name']},\n\nPour choisir un nouveau mot de passe, ouvrez ce lien (valable " . RESET_TOKEN_MINUTES . " min) :\n$url\n\nSi vous n'avez rien demandé, ignorez cet email.\n";
+    return send_mail($user['email'], $user['name'], 'Réinitialisation de votre mot de passe', $html, $text);
+}
+
+/** Limite simple pour les renvois d'email (1 par minute et par session). */
+function mail_rate_ok(string $key): bool
+{
+    $last = $_SESSION['mail_rate'][$key] ?? 0;
+    if (time() - $last < 60) return false;
+    $_SESSION['mail_rate'][$key] = time();
+    return true;
+}
+
+/* ---------- API ---------- */
+
+function create_api_token(int $uid, string $name): string
+{
+    $token = 'edt_' . bin2hex(random_bytes(20));
+    db()->prepare('INSERT INTO api_tokens (user_id, name, token_hash) VALUES (?, ?, ?)')
+        ->execute([$uid, mb_substr($name, 0, 60), hash('sha256', $token)]);
+    return $token;
+}
+
+function user_from_api_token(string $token): ?array
+{
+    if (!preg_match('/^edt_[a-f0-9]{40}$/', $token)) return null;
+    $st = db()->prepare('SELECT u.id, u.name, u.email, u.disabled_at, t.id AS token_id
+                           FROM api_tokens t JOIN users u ON u.id = t.user_id
+                          WHERE t.token_hash = ?');
+    $st->execute([hash('sha256', $token)]);
+    $u = $st->fetch();
+    if (!$u || $u['disabled_at']) return null;
+    db()->prepare('UPDATE api_tokens SET last_used_at = NOW() WHERE id = ?')->execute([$u['token_id']]);
+    return $u;
+}
+
+/* ---------- Inscription ---------- */
 
 /** Catégories créées automatiquement à l'inscription. */
 function create_default_categories(int $userId): void

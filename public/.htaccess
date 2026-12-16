@@ -1,1 +1,40 @@
-Options -Indexes
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Transmet l'en-tête Authorization à PHP (API) sur les hébergements qui le suppriment
+  RewriteCond %{HTTP:Authorization} .
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+  # Le routeur du serveur de développement n'est pas accessible sous Apache
+  RewriteRule ^router(\.php)?$ - [F,L]
+
+  # API : /api/v1/... -> api.php
+  RewriteRule ^api(/.*)?$ api.php [QSA,L]
+
+  # Anciennes adresses en .php -> adresse propre (redirection 301, GET uniquement)
+  RewriteCond %{REQUEST_METHOD} =GET
+  RewriteCond %{ENV:REDIRECT_STATUS} ^$
+  RewriteCond %{REQUEST_URI} !/index\.php$
+  RewriteCond %{THE_REQUEST} \s/+(.+?)\.php[\s?] [NC]
+  RewriteRule ^ /%1 [R=301,L,NE,QSA]
+
+  # Adresse propre -> fichier .php correspondant
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME}.php -f
+  RewriteRule ^(.+?)/?$ $1.php [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  # Le service worker doit toujours être revérifié
+  <Files "sw.js">
+    Header set Cache-Control "no-cache"
+  </Files>
+</IfModule>
+
+<IfModule mod_mime.c>
+  AddType application/manifest+json .webmanifest
+</IfModule>

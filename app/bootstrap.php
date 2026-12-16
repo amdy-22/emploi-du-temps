@@ -16,24 +16,30 @@ if (!empty($GLOBALS['config']['app']['debug'])) {
     ini_set('display_errors', '0');
 }
 
-$secure = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
-session_name('EDTSESSID');
-session_set_cookie_params([
-    'lifetime' => 0,
-    'path'     => '/',
-    'httponly' => true,
-    'secure'   => $secure,
-    'samesite' => 'Lax',
-]);
-session_start();
-
-// En-têtes de sécurité de base
-header('X-Frame-Options: DENY');
-header('X-Content-Type-Options: nosniff');
-header('Referrer-Policy: same-origin');
-
 require __DIR__ . '/db.php';
 require __DIR__ . '/helpers.php';
+require __DIR__ . '/mailer.php';
 require __DIR__ . '/auth.php';
 require __DIR__ . '/events.php';
+require __DIR__ . '/tasks.php';
 require __DIR__ . '/layout.php';
+
+// Aligne le fuseau de MySQL sur celui de PHP (NOW(), expirations des jetons...)
+db()->exec("SET time_zone = '" . (new DateTimeImmutable())->format('P') . "'");
+
+if (PHP_SAPI !== 'cli' && !defined('NO_SESSION')) {
+    $secure = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+    session_name('EDTSESSID');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path'     => '/',
+        'httponly' => true,
+        'secure'   => $secure,
+        'samesite' => 'Lax',
+    ]);
+    session_start();
+
+    header('X-Frame-Options: DENY');
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: same-origin');
+}

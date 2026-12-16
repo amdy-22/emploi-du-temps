@@ -1,49 +1,110 @@
 (function () {
   'use strict';
 
-  // Confirmation avant les actions destructrices
-  document.querySelectorAll('form[data-confirm]').forEach(function (form) {
+  var $ = function (s, root) { return (root || document).querySelector(s); };
+  var $$ = function (s, root) { return Array.prototype.slice.call((root || document).querySelectorAll(s)); };
+  var csrf = document.body.dataset.csrf;
+
+  function toast(msg, ms) {
+    var t = $('#toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(function () { t.hidden = true; }, ms || 3500);
+  }
+
+  /* ---------- Thème clair / sombre ---------- */
+  $$('.theme-toggle').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('theme', next); } catch (e) {}
+    });
+  });
+
+  /* ---------- Confirmation avant les actions destructrices ---------- */
+  $$('form[data-confirm]').forEach(function (form) {
     form.addEventListener('submit', function (e) {
       if (!window.confirm(form.dataset.confirm)) e.preventDefault();
     });
   });
 
-  // Affiche / masque les options de répétition
-  var weekly = document.getElementById('weekly');
-  var opts = document.getElementById('repeat-options');
-  var dateInput = document.getElementById('start_date');
+  /* ---------- Impression / PDF ---------- */
+  $$('[data-print]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });
+
+  /* ---------- Copier une clé API ---------- */
+  $$('[data-copy]').forEach(function (el) {
+    el.addEventListener('click', function () {
+      if (navigator.clipboard) navigator.clipboard.writeText(el.textContent.trim()).then(function () { toast('Clé copiée.'); });
+    });
+  });
+
+  /* ---------- Formulaire de créneau ---------- */
+  var weekly = $('#weekly');
+  var opts = $('#repeat-options');
+  var startDate = $('#start_date');
+  var endDate = $('#end_date');
   if (weekly && opts) {
     weekly.addEventListener('change', function () {
       opts.hidden = !weekly.checked;
-      // Pré-coche le jour de la date choisie si aucun jour n'est coché
-      if (weekly.checked && dateInput && dateInput.value) {
-        var boxes = opts.querySelectorAll('input[name="weekdays[]"]');
-        var any = Array.prototype.some.call(boxes, function (b) { return b.checked; });
-        if (!any) {
-          var d = new Date(dateInput.value + 'T12:00:00');
+      if (weekly.checked && startDate && startDate.value) {
+        var boxes = $$('input[name="weekdays[]"]', opts);
+        if (!boxes.some(function (b) { return b.checked; })) {
+          var d = new Date(startDate.value + 'T12:00:00');
           var iso = d.getDay() === 0 ? 7 : d.getDay();
           boxes.forEach(function (b) { if (+b.value === iso) b.checked = true; });
         }
       }
     });
   }
+  // La date de fin suit la date de début (en gardant l'écart)
+  if (startDate && endDate) {
+    var prevStart = startDate.value;
+    startDate.addEventListener('change', function () {
+      if (!startDate.value || !prevStart || !endDate.value) { prevStart = startDate.value; return; }
+      var diff = (new Date(endDate.value) - new Date(prevStart)) / 86400000;
+      var nd = new Date(startDate.value + 'T12:00:00');
+      nd.setDate(nd.getDate() + Math.max(0, Math.round(diff)));
+      endDate.value = nd.toISOString().slice(0, 10);
+      prevStart = startDate.value;
+    });
+  }
+  // Portée : cette occurrence / toute la série
+  var scope = $('.scope');
+  if (scope) {
+    var repeatBox = $('#repeat-box');
+    var datesScope = $('#dates_scope');
+    $$('input[name="scope"]', scope).forEach(function (r) {
+      r.addEventListener('change', function () {
+        var occ = r.value === 'occurrence';
+        repeatBox.hidden = occ;
+        startDate.value = occ ? scope.dataset.occStart : scope.dataset.seriesStart;
+        endDate.value = occ ? scope.dataset.occEnd : scope.dataset.seriesEnd;
+        prevStart = startDate.value;
+        if (datesScope) datesScope.value = r.value;
+      });
+    });
+  }
 
-  // Ligne "heure actuelle" dans la vue semaine
-  var week = document.querySelector('.week');
-  if (week) {
-    var startHour = +week.dataset.startHour;
-    var hourPx = parseFloat(getComputedStyle(week).getPropertyValue('--hour')) || 56;
-    var pad = function (n) { return String(n).padStart(2, '0'); };
+  /* ---------- Ligne "heure actuelle" ---------- */
+  var grid = $('.grid');
+  var HOUR = 56;
+  var startHour = grid ? +grid.dataset.startHour : 0;
+  var endHour = grid ? +grid.dataset.endHour : 24;
+  var pad = function (n) { return String(n).padStart(2, '0'); };
+  var fmt = function (m) { return pad(Math.floor(m / 60) % 24) + ':' + pad(m % 60); };
 
+  if (grid) {
     var drawNow = function () {
-      var old = week.querySelector('.now-line');
+      var old = $('.now-line', grid);
       if (old) old.remove();
       var now = new Date();
       var key = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
-      var col = week.querySelector('.day-col[data-date="' + key + '"]');
-      if (!col) return;
-      var top = ((now.getHours() * 60 + now.getMinutes()) - startHour * 60) / 60 * hourPx;
-      if (top < 0 || top > col.offsetHeight) return;
+      var col = $('.day-col[data-date="' + key + '"]', grid);
+      if (!col) return null;
+      var top = ((now.getHours() * 60 + now.getMinutes()) - startHour * 60) / 60 * HOUR;
+      if (top < 0 || top > col.offsetHeight) return null;
       var line = document.createElement('div');
       line.className = 'now-line';
       line.style.top = top + 'px';
@@ -51,9 +112,144 @@
       return line;
     };
     var line = drawNow();
-    if (line && line.getBoundingClientRect().top > window.innerHeight) {
-      line.scrollIntoView({ block: 'center' });
-    }
+    if (line && line.getBoundingClientRect().top > window.innerHeight) line.scrollIntoView({ block: 'center' });
     setInterval(drawNow, 60000);
   }
+
+  /* ---------- Glisser-déposer / redimensionner ---------- */
+  var SNAP = 15;
+  var modal = $('#scope-modal');
+
+  function askScope() {
+    return new Promise(function (resolve) {
+      modal.hidden = false;
+      var done = function (val) {
+        modal.hidden = true;
+        $$('[data-scope]', modal).forEach(function (b) { b.onclick = null; });
+        document.removeEventListener('keydown', onKey);
+        resolve(val);
+      };
+      var onKey = function (e) { if (e.key === 'Escape') done(''); };
+      document.addEventListener('keydown', onKey);
+      $$('[data-scope]', modal).forEach(function (b) { b.onclick = function () { done(b.dataset.scope); }; });
+      $('[data-scope="occurrence"]', modal).focus();
+    });
+  }
+
+  function send(payload) {
+    return fetch('ajax?action=move', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+      body: JSON.stringify(payload),
+      credentials: 'same-origin'
+    }).then(function (r) { return r.json(); });
+  }
+
+  if (grid) {
+    var cols = $$('.day-col', grid);
+
+    $$('.event.is-draggable', grid).forEach(function (ev) {
+      var state = null;
+      // Un créneau est un lien : on bloque le glisser natif des liens du navigateur
+      ev.setAttribute('draggable', 'false');
+      ev.addEventListener('dragstart', function (e) { e.preventDefault(); });
+
+      ev.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        var resize = e.target.classList.contains('ev-resize');
+        state = {
+          resize: resize,
+          x: e.clientX, y: e.clientY,
+          start: +ev.dataset.start, end: +ev.dataset.end,
+          col: ev.parentElement, top: ev.offsetTop, height: ev.offsetHeight,
+          moved: false, newStart: +ev.dataset.start, newEnd: +ev.dataset.end, newCol: ev.parentElement
+        };
+        ev.setPointerCapture(e.pointerId);
+      });
+
+      ev.addEventListener('pointermove', function (e) {
+        if (!state) return;
+        var dy = e.clientY - state.y;
+        var dx = e.clientX - state.x;
+        if (!state.moved && Math.abs(dy) < 5 && Math.abs(dx) < 5) return;
+        if (!state.moved) {
+          state.moved = true;
+          ev.classList.add('dragging');
+          state.label = document.createElement('span');
+          state.label.className = 'drag-label';
+          ev.appendChild(state.label);
+        }
+        var dMin = Math.round(dy / HOUR * 60 / SNAP) * SNAP;
+        var dur = state.end - state.start;
+        if (state.resize) {
+          state.newStart = state.start;
+          state.newEnd = Math.min(1440, Math.max(state.start + SNAP, state.end + dMin));
+          ev.style.height = Math.max(20, (state.newEnd - state.newStart) / 60 * HOUR - 2) + 'px';
+        } else {
+          var min = startHour * 60;
+          var max = Math.min(1440, endHour * 60) - dur;
+          state.newStart = Math.max(min, Math.min(max, state.start + dMin));
+          if (state.newStart < 0) state.newStart = 0;
+          state.newEnd = state.newStart + dur;
+          // Colonne (jour) sous le pointeur
+          var target = state.col;
+          cols.forEach(function (c) {
+            var r = c.getBoundingClientRect();
+            if (e.clientX >= r.left && e.clientX < r.right) target = c;
+          });
+          cols.forEach(function (c) { c.classList.toggle('drop-target', c === target && c !== state.col); });
+          state.newCol = target;
+          var offsetX = target.getBoundingClientRect().left - state.col.getBoundingClientRect().left;
+          ev.style.transform = 'translate(' + offsetX + 'px, ' + ((state.newStart - state.start) / 60 * HOUR) + 'px)';
+        }
+        state.label.textContent = fmt(state.newStart) + ' – ' + (state.newEnd === 1440 ? '24:00' : fmt(state.newEnd));
+      });
+
+      var finish = function (e) {
+        if (!state) return;
+        var s = state;
+        state = null;
+        if (!s.moved) return; // simple clic : le lien s'ouvre normalement
+        ev.addEventListener('click', function block(ce) { ce.preventDefault(); ev.removeEventListener('click', block, true); }, true);
+        cols.forEach(function (c) { c.classList.remove('drop-target'); });
+
+        var newDate = s.newCol.dataset.date;
+        var unchanged = s.newStart === s.start && s.newEnd === s.end && s.newCol === s.col;
+        var reset = function () {
+          ev.classList.remove('dragging');
+          ev.style.transform = '';
+          ev.style.height = s.height + 'px';
+          if (s.label) s.label.remove();
+        };
+        if (unchanged || e.type === 'pointercancel') { reset(); return; }
+
+        var go = function (scopeVal) {
+          if (scopeVal === '') { reset(); return; }
+          send({ id: +ev.dataset.id, occ: ev.dataset.occ, scope: scopeVal, date: newDate, start: s.newStart, end: s.newEnd })
+            .then(function (res) {
+              if (res.ok) { window.location.reload(); }
+              else { reset(); toast(res.error || 'Déplacement impossible.'); }
+            })
+            .catch(function () { reset(); toast('Erreur réseau, réessayez.'); });
+        };
+        if (ev.dataset.recurring === '1') askScope().then(go); else go('occurrence');
+      };
+      ev.addEventListener('pointerup', finish);
+      ev.addEventListener('pointercancel', finish);
+    });
+  }
+
+  /* ---------- Appli installable / hors ligne ---------- */
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').then(function (reg) {
+      // Sur les pages de connexion, on efface les pages mémorisées (appareil partagé)
+      if (document.body.classList.contains('is-guest') && reg.active) reg.active.postMessage('clear-pages');
+    }).catch(function () {});
+  }
+  var banner = $('.offline-banner');
+  var updateOnline = function () { if (banner) banner.hidden = navigator.onLine; };
+  window.addEventListener('online', updateOnline);
+  window.addEventListener('offline', updateOnline);
+  updateOnline();
 })();

@@ -10,6 +10,8 @@ function verify_current_password(int $uid, string $pass): bool
     return password_verify($pass, (string)$st->fetchColumn());
 }
 
+$newToken = null;
+
 if (is_post()) {
     csrf_check();
     $action = $_POST['action'] ?? '';
@@ -27,7 +29,7 @@ if (is_post()) {
                 ->execute([$name, $sh, $eh, $uid]);
             flash('success', 'Profil mis à jour.');
         }
-        redirect('account.php');
+        redirect('account');
     }
 
     if ($action === 'password') {
@@ -46,22 +48,39 @@ if (is_post()) {
             session_regenerate_id(true);
             flash('success', 'Mot de passe modifié.');
         }
-        redirect('account.php');
+        redirect('account');
+    }
+
+    if ($action === 'api_create') {
+        $name = input('token_name') ?: 'Ma clé';
+        $newToken = create_api_token($uid, $name);
+        // Affichée une seule fois, sur cette page (pas de redirection)
+    }
+
+    if ($action === 'api_revoke') {
+        db()->prepare('DELETE FROM api_tokens WHERE id = ? AND user_id = ?')->execute([(int)($_POST['token_id'] ?? 0), $uid]);
+        flash('success', 'Clé API révoquée.');
+        redirect('account#api');
     }
 
     if ($action === 'delete') {
         if (!verify_current_password($uid, (string)($_POST['confirm_password'] ?? ''))) {
             flash('error', 'Mot de passe incorrect, le compte n\'a pas été supprimé.');
-            redirect('account.php');
+            redirect('account');
         }
         db()->prepare('DELETE FROM users WHERE id = ?')->execute([$uid]);
         logout_user();
+        header('Clear-Site-Data: "cache"');
         flash('info', 'Votre compte et toutes vos données ont été supprimés.');
-        redirect('login.php');
+        redirect('login');
     }
 }
 
-render_header('Compte', $user);
+$st = db()->prepare('SELECT id, name, last_used_at, created_at FROM api_tokens WHERE user_id = ? ORDER BY id DESC');
+$st->execute([$uid]);
+$apiTokens = $st->fetchAll();
+
+render_header('Compte', $user, 'account');
 ?>
 <div class="page-head">
   <h1>Mon compte</h1>
@@ -110,10 +129,47 @@ render_header('Compte', $user);
   </div>
 </form>
 
+<section class="card form-wide" id="api">
+  <h2>Clés API</h2>
+  <p class="muted small">Pour connecter une application (mobile, script...) à votre emploi du temps. Envoyez la clé dans l'en-tête <code>Authorization: Bearer VOTRE_CLE</code>. Documentation : <code>api/v1</code>.</p>
+  <?php if ($newToken): ?>
+    <div class="flash flash-success">
+      Nouvelle clé créée. Copiez-la maintenant, elle ne sera plus affichée :
+      <code class="token" data-copy><?= e($newToken) ?></code>
+    </div>
+  <?php endif; ?>
+  <?php if ($apiTokens): ?>
+    <table class="table">
+      <thead><tr><th>Nom</th><th>Créée le</th><th>Dernière utilisation</th><th></th></tr></thead>
+      <tbody>
+      <?php foreach ($apiTokens as $t): ?>
+        <tr>
+          <td><?= e($t['name']) ?></td>
+          <td><?= e(date_short(new DateTimeImmutable($t['created_at']))) ?></td>
+          <td><?= $t['last_used_at'] ? e(date_short(new DateTimeImmutable($t['last_used_at'])) . ' ' . substr($t['last_used_at'], 11, 5)) : '<span class="muted">jamais</span>' ?></td>
+          <td class="right">
+            <form method="post" class="inline" data-confirm="Révoquer la clé « <?= e($t['name']) ?> » ? Les applications qui l'utilisent n'auront plus accès.">
+              <?= csrf_field() ?>
+              <input type="hidden" name="token_id" value="<?= (int)$t['id'] ?>">
+              <button type="submit" name="action" value="api_revoke" class="btn btn-small btn-danger">Révoquer</button>
+            </form>
+          </td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  <?php endif; ?>
+  <form method="post" class="cat-form">
+    <?= csrf_field() ?>
+    <input type="text" name="token_name" maxlength="60" placeholder="Nom de la clé (ex. Appli mobile)">
+    <button type="submit" name="action" value="api_create" class="btn">Créer une clé</button>
+  </form>
+</section>
+
 <form method="post" class="card danger-zone form-grid" data-confirm="Supprimer définitivement votre compte et tout votre emploi du temps ?">
   <?= csrf_field() ?>
   <h2 class="span-2">Supprimer mon compte</h2>
-  <p class="span-2 muted">Tous vos créneaux et catégories seront effacés. Cette action est irréversible.</p>
+  <p class="span-2 muted">Tous vos créneaux, tâches et catégories seront effacés. Cette action est irréversible.</p>
   <label class="span-2">Mot de passe
     <input type="password" name="confirm_password" required autocomplete="current-password">
   </label>

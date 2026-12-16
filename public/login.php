@@ -1,9 +1,10 @@
 <?php
 require __DIR__ . '/../app/bootstrap.php';
 
-if (current_user()) redirect('week.php');
+if (current_user()) redirect('week');
 
 $error = '';
+$unverified = false;
 $email = '';
 
 if (is_post()) {
@@ -14,21 +15,29 @@ if (is_post()) {
     if (too_many_attempts($email)) {
         $error = 'Trop de tentatives. Réessayez dans ' . LOGIN_WINDOW_MIN . ' minutes.';
     } else {
-        $st = db()->prepare('SELECT id, password_hash FROM users WHERE email = ?');
+        $st = db()->prepare('SELECT id, password_hash, email_verified_at, disabled_at FROM users WHERE email = ?');
         $st->execute([$email]);
         $u = $st->fetch();
 
         if ($u && is_string($pass) && password_verify($pass, $u['password_hash'])) {
-            if (password_needs_rehash($u['password_hash'], PASSWORD_DEFAULT)) {
-                db()->prepare('UPDATE users SET password_hash = ? WHERE id = ?')
-                    ->execute([password_hash($pass, PASSWORD_DEFAULT), $u['id']]);
-            }
             clear_attempts($email);
-            login_user((int)$u['id']);
-            redirect('week.php');
+            if ($u['disabled_at']) {
+                $error = 'Ce compte a été désactivé. Contactez l\'administrateur du site.';
+            } elseif (!$u['email_verified_at'] && verification_required()) {
+                $unverified = true;
+                $_SESSION['pending_verify'] = (int)$u['id'];
+            } else {
+                if (password_needs_rehash($u['password_hash'], PASSWORD_DEFAULT)) {
+                    db()->prepare('UPDATE users SET password_hash = ? WHERE id = ?')
+                        ->execute([password_hash($pass, PASSWORD_DEFAULT), $u['id']]);
+                }
+                login_user((int)$u['id']);
+                redirect('week');
+            }
+        } else {
+            record_failed_attempt($email);
+            $error = 'Email ou mot de passe incorrect.';
         }
-        record_failed_attempt($email);
-        $error = 'Email ou mot de passe incorrect.';
     }
 }
 
@@ -40,6 +49,13 @@ render_header('Connexion');
 <?php if ($error): ?>
   <div class="flash flash-error"><?= e($error) ?></div>
 <?php endif; ?>
+<?php if ($unverified): ?>
+  <div class="flash flash-info">Votre adresse email n'est pas encore confirmée. Ouvrez le lien reçu par email pour activer votre compte.</div>
+  <form method="post" action="verify">
+    <?= csrf_field() ?>
+    <button type="submit" name="action" value="resend" class="btn btn-block">Renvoyer l'email de confirmation</button>
+  </form>
+<?php endif; ?>
   <form method="post">
     <?= csrf_field() ?>
     <label>Email
@@ -48,8 +64,9 @@ render_header('Connexion');
     <label>Mot de passe
       <input type="password" name="password" required autocomplete="current-password">
     </label>
+    <p class="right small"><a href="forgot">Mot de passe oublié ?</a></p>
     <button type="submit" class="btn btn-primary btn-block">Se connecter</button>
   </form>
-  <p class="auth-switch">Pas encore de compte ? <a href="register.php">Créer un compte</a></p>
+  <p class="auth-switch">Pas encore de compte ? <a href="register">Créer un compte</a></p>
 </div>
 <?php render_footer();

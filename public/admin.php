@@ -1,0 +1,148 @@
+<?php
+require __DIR__ . '/../app/bootstrap.php';
+$user = require_admin();
+$me = (int)$user['id'];
+
+if (is_post()) {
+    csrf_check();
+    $id = (int)($_POST['user_id'] ?? 0);
+    $action = $_POST['action'] ?? '';
+    $back = 'admin' . (!empty($_POST['q']) ? '?q=' . urlencode((string)$_POST['q']) : '');
+
+    if ($id === $me && in_array($action, ['disable', 'delete'], true)) {
+        flash('error', 'Vous ne pouvez pas faire cela sur votre propre compte.');
+        redirect($back);
+    }
+    $st = db()->prepare('SELECT email FROM users WHERE id = ?');
+    $st->execute([$id]);
+    $email = $st->fetchColumn();
+    if ($email === false) redirect($back);
+
+    switch ($action) {
+        case 'disable':
+            db()->prepare('UPDATE users SET disabled_at = NOW() WHERE id = ?')->execute([$id]);
+            db()->prepare('DELETE FROM api_tokens WHERE user_id = ?')->execute([$id]);
+            flash('success', "Compte $email désactivé.");
+            break;
+        case 'enable':
+            db()->prepare('UPDATE users SET disabled_at = NULL WHERE id = ?')->execute([$id]);
+            flash('success', "Compte $email réactivé.");
+            break;
+        case 'verify':
+            db()->prepare('UPDATE users SET email_verified_at = COALESCE(email_verified_at, NOW()) WHERE id = ?')->execute([$id]);
+            flash('success', "Adresse $email marquée comme vérifiée.");
+            break;
+        case 'delete':
+            db()->prepare('DELETE FROM users WHERE id = ?')->execute([$id]);
+            flash('success', "Compte $email supprimé avec toutes ses données.");
+            break;
+    }
+    redirect($back);
+}
+
+$stats = db()->query(
+    "SELECT
+        (SELECT COUNT(*) FROM users) AS users,
+        (SELECT COUNT(*) FROM users WHERE email_verified_at IS NOT NULL) AS verified,
+        (SELECT COUNT(*) FROM users WHERE created_at > NOW() - INTERVAL 7 DAY) AS new7,
+        (SELECT COUNT(*) FROM users WHERE last_login_at > NOW() - INTERVAL 7 DAY) AS active7,
+        (SELECT COUNT(*) FROM users WHERE disabled_at IS NOT NULL) AS disabled,
+        (SELECT COUNT(*) FROM events) AS events,
+        (SELECT COUNT(*) FROM tasks) AS tasks"
+)->fetch();
+
+$q = trim((string)($_GET['q'] ?? ''));
+$page = max(1, (int)($_GET['page'] ?? 1));
+$per = 50;
+$where = '1';
+$params = [];
+if ($q !== '') {
+    $where = '(u.email LIKE ? OR u.name LIKE ?)';
+    $like = '%' . addcslashes($q, '%_\\') . '%';
+    $params = [$like, $like];
+}
+$st = db()->prepare("SELECT COUNT(*) FROM users u WHERE $where");
+$st->execute($params);
+$count = (int)$st->fetchColumn();
+$st = db()->prepare(
+    "SELECT u.id, u.name, u.email, u.created_at, u.last_login_at, u.email_verified_at, u.disabled_at, u.is_admin,
+            (SELECT COUNT(*) FROM events e WHERE e.user_id = u.id) AS n_events
+       FROM users u WHERE $where ORDER BY u.created_at DESC LIMIT $per OFFSET " . (($page - 1) * $per)
+);
+$st->execute($params);
+$users = $st->fetchAll();
+
+$fmt = fn(?string $dt) => $dt ? date_short(new DateTimeImmutable($dt)) . ' ' . substr($dt, 0, 4) : '–';
+
+render_header('Administration', $user, 'admin');
+?>
+<div class="page-head">
+  <h1>Administration</h1>
+  <p class="muted">Vue d'ensemble des comptes. Le contenu des emplois du temps reste privé.</p>
+</div>
+
+<div class="stat-cards">
+  <div class="card stat"><span class="muted small">Inscrits</span><strong><?= (int)$stats['users'] ?></strong></div>
+  <div class="card stat"><span class="muted small">Emails vérifiés</span><strong><?= (int)$stats['verified'] ?></strong></div>
+  <div class="card stat"><span class="muted small">Nouveaux (7 j)</span><strong><?= (int)$stats['new7'] ?></strong></div>
+  <div class="card stat"><span class="muted small">Actifs (7 j)</span><strong><?= (int)$stats['active7'] ?></strong></div>
+  <div class="card stat"><span class="muted small">Désactivés</span><strong><?= (int)$stats['disabled'] ?></strong></div>
+  <div class="card stat"><span class="muted small">Créneaux / tâches</span><strong><?= (int)$stats['events'] ?> / <?= (int)$stats['tasks'] ?></strong></div>
+</div>
+
+<form method="get" class="filters">
+  <input type="search" name="q" value="<?= e($q) ?>" placeholder="Rechercher un nom ou un email">
+  <button class="btn" type="submit">Rechercher</button>
+</form>
+
+<div class="card table-wrap">
+  <table class="table">
+    <thead><tr><th>Utilisateur</th><th>Inscrit</th><th>Dernière connexion</th><th>Créneaux</th><th>Statut</th><th></th></tr></thead>
+    <tbody>
+    <?php foreach ($users as $u): ?>
+      <tr class="<?= $u['disabled_at'] ? 'is-disabled' : '' ?>">
+        <td><strong><?= e($u['name']) ?></strong><?= $u['is_admin'] ? ' <span class="badge">admin</span>' : '' ?><br><span class="muted small"><?= e($u['email']) ?></span></td>
+        <td class="small"><?= e($fmt($u['created_at'])) ?></td>
+        <td class="small"><?= e($fmt($u['last_login_at'])) ?></td>
+        <td><?= (int)$u['n_events'] ?></td>
+        <td class="small">
+          <?php if ($u['disabled_at']): ?><span class="badge badge-danger">désactivé</span>
+          <?php elseif (!$u['email_verified_at']): ?><span class="badge badge-warn">non vérifié</span>
+          <?php else: ?><span class="badge badge-ok">actif</span><?php endif; ?>
+        </td>
+        <td class="right nowrap">
+          <?php if ((int)$u['id'] !== $me): ?>
+          <form method="post" class="inline">
+            <?= csrf_field() ?>
+            <input type="hidden" name="user_id" value="<?= (int)$u['id'] ?>">
+            <input type="hidden" name="q" value="<?= e($q) ?>">
+            <?php if (!$u['email_verified_at']): ?>
+              <button type="submit" name="action" value="verify" class="btn btn-small">Vérifier</button>
+            <?php endif; ?>
+            <?php if ($u['disabled_at']): ?>
+              <button type="submit" name="action" value="enable" class="btn btn-small">Réactiver</button>
+            <?php else: ?>
+              <button type="submit" name="action" value="disable" class="btn btn-small btn-warn">Désactiver</button>
+            <?php endif; ?>
+          </form>
+          <form method="post" class="inline" data-confirm="Supprimer définitivement le compte <?= e($u['email']) ?> et toutes ses données ?">
+            <?= csrf_field() ?>
+            <input type="hidden" name="user_id" value="<?= (int)$u['id'] ?>">
+            <input type="hidden" name="q" value="<?= e($q) ?>">
+            <button type="submit" name="action" value="delete" class="btn btn-small btn-danger">Supprimer</button>
+          </form>
+          <?php endif; ?>
+        </td>
+      </tr>
+    <?php endforeach; ?>
+    </tbody>
+  </table>
+  <?php if ($count > $per): ?>
+    <div class="pager">
+      <?php for ($p = 1; $p <= (int)ceil($count / $per); $p++): ?>
+        <a class="btn btn-small <?= $p === $page ? 'btn-primary' : '' ?>" href="?page=<?= $p ?><?= $q !== '' ? '&amp;q=' . urlencode($q) : '' ?>"><?= $p ?></a>
+      <?php endfor; ?>
+    </div>
+  <?php endif; ?>
+</div>
+<?php render_footer();

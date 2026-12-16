@@ -2,5 +2,6 @@
 # et on bloque l'accès direct aux dossiers sensibles.
 Options -Indexes
 RewriteEngine On
-RewriteRule ^(app|config|sql)(/|$) - [F,L]
-RewriteRule ^$ public/ [R=302,L]
+RewriteRule ^(app|config|sql|cron|storage)(/|$) - [F,L]
+RewriteCond %{REQUEST_URI} ^(.*?)/?$
+RewriteRule ^$ %1/public/ [R=302,L]
