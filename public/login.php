@@ -51,7 +51,7 @@ render_header('Connexion');
 <?php endif; ?>
 <?php if ($unverified): ?>
   <div class="flash flash-info">Votre adresse email n'est pas encore confirmée. Ouvrez le lien reçu par email pour activer votre compte.</div>
-  <form method="post" action="verify">
+  <form method="post" action="<?= url('verify') ?>">
     <?= csrf_field() ?>
     <button type="submit" name="action" value="resend" class="btn btn-block">Renvoyer l'email de confirmation</button>
   </form>
@@ -64,9 +64,9 @@ render_header('Connexion');
     <label>Mot de passe
       <input type="password" name="password" required autocomplete="current-password">
     </label>
-    <p class="right small"><a href="forgot">Mot de passe oublié ?</a></p>
+    <p class="right small"><a href="<?= url('forgot') ?>">Mot de passe oublié ?</a></p>
     <button type="submit" class="btn btn-primary btn-block">Se connecter</button>
   </form>
-  <p class="auth-switch">Pas encore de compte ? <a href="register">Créer un compte</a></p>
+  <p class="auth-switch">Pas encore de compte ? <a href="<?= url('register') ?>">Créer un compte</a></p>
 </div>
 <?php render_footer();

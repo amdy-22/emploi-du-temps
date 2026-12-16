@@ -54,7 +54,7 @@ render_header('Créer un compte');
 <?php if ($sent): ?>
   <div class="flash flash-success">Compte créé ! Un email de confirmation a été envoyé à <strong><?= e($email) ?></strong>.</div>
   <p>Cliquez sur le lien qu'il contient pour activer votre compte. Pensez à regarder dans les courriers indésirables.</p>
-  <form method="post" action="verify">
+  <form method="post" action="<?= url('verify') ?>">
     <?= csrf_field() ?>
     <button type="submit" name="action" value="resend" class="btn btn-block">Renvoyer l'email</button>
   </form>
@@ -83,6 +83,6 @@ render_header('Créer un compte');
     <button type="submit" class="btn btn-primary btn-block">Créer mon compte</button>
   </form>
 <?php endif; ?>
-  <p class="auth-switch">Déjà inscrit ? <a href="login">Se connecter</a></p>
+  <p class="auth-switch">Déjà inscrit ? <a href="<?= url('login') ?>">Se connecter</a></p>
 </div>
 <?php render_footer();

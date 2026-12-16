@@ -36,7 +36,7 @@ render_header('Liste', $user, 'list');
 <div class="toolbar">
   <div class="toolbar-left">
     <a class="btn" href="?from=<?= $from->modify("-$span days")->format('Y-m-d') ?>&amp;<?= $keep ?>">‹</a>
-    <a class="btn" href="list?<?= $keep ?>">Aujourd'hui</a>
+    <a class="btn" href="<?= url('list') ?>?<?= $keep ?>">Aujourd'hui</a>
     <a class="btn" href="?from=<?= $from->modify("+$span days")->format('Y-m-d') ?>&amp;<?= $keep ?>">›</a>
     <h1 class="view-title"><?= e(date_fr($from, false)) ?> → <?= e(date_fr($to, false)) ?></h1>
   </div>
@@ -61,7 +61,7 @@ render_header('Liste', $user, 'list');
 
 <?php foreach ($groups as $date => $list): ?>
   <section class="agenda-day list-day <?= $date === $today ? 'is-today' : '' ?>">
-    <header><h2><a href="day?date=<?= e($date) ?>"><?= e(date_fr(new DateTimeImmutable($date))) ?></a></h2></header>
+    <header><h2><a href="<?= url('day') ?>?date=<?= e($date) ?>"><?= e(date_fr(new DateTimeImmutable($date))) ?></a></h2></header>
     <?php render_agenda_items($list, $taskCounts); ?>
   </section>
 <?php endforeach; ?>
@@ -69,7 +69,7 @@ render_header('Liste', $user, 'list');
 <?php if (!$groups): ?>
   <div class="empty card">
     <p>Aucun créneau sur cette période.</p>
-    <a class="btn btn-primary" href="event?date=<?= e($from->format('Y-m-d')) ?>">+ Ajouter un créneau</a>
+    <a class="btn btn-primary" href="<?= url('event') ?>?date=<?= e($from->format('Y-m-d')) ?>">+ Ajouter un créneau</a>
   </div>
 <?php endif; ?>
 <?php render_footer();

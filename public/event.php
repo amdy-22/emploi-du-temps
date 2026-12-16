@@ -135,7 +135,7 @@ render_header($event ? 'Modifier un créneau' : 'Nouveau créneau', $user, 'week
     <p class="muted"><?= e(recurrence_label($event)) ?><?= $occ ? ' · occurrence du ' . e(date_fr(new DateTimeImmutable($occ))) : '' ?></p>
   <?php endif; ?>
   <?php if ($parent): ?>
-    <p class="muted">Occurrence du <?= e(date_fr(new DateTimeImmutable($event['original_date']))) ?> modifiée individuellement, dans la série « <a href="event?id=<?= (int)$parent['id'] ?>"><?= e($parent['title']) ?></a> ».</p>
+    <p class="muted">Occurrence du <?= e(date_fr(new DateTimeImmutable($event['original_date']))) ?> modifiée individuellement, dans la série « <a href="<?= url('event') ?>?id=<?= (int)$parent['id'] ?>"><?= e($parent['title']) ?></a> ».</p>
   <?php endif; ?>
 </div>
 
@@ -256,14 +256,14 @@ render_header($event ? 'Modifier un créneau' : 'Nouveau créneau', $user, 'week
   <ul class="task-list">
     <?php foreach ($tasks as $t): ?>
       <li class="<?= $t['done_at'] ? 'is-done' : '' ?>">
-        <form method="post" action="tasks" class="inline">
+        <form method="post" action="<?= url('tasks') ?>" class="inline">
           <?= csrf_field() ?>
           <input type="hidden" name="id" value="<?= (int)$t['id'] ?>">
           <input type="hidden" name="back" value="event?id=<?= $id ?>&occ=<?= e((string)$occ) ?>">
           <button type="submit" name="action" value="toggle" class="check-btn" aria-label="Cocher"><?= $t['done_at'] ? '☑' : '☐' ?></button>
         </form>
         <span class="task-title"><?= e($t['title']) ?><?= $t['due_date'] ? ' <small class="muted">· pour le ' . e(date_short(new DateTimeImmutable($t['due_date']))) . '</small>' : '' ?></span>
-        <form method="post" action="tasks" class="inline">
+        <form method="post" action="<?= url('tasks') ?>" class="inline">
           <?= csrf_field() ?>
           <input type="hidden" name="id" value="<?= (int)$t['id'] ?>">
           <input type="hidden" name="back" value="event?id=<?= $id ?>&occ=<?= e((string)$occ) ?>">
@@ -272,7 +272,7 @@ render_header($event ? 'Modifier un créneau' : 'Nouveau créneau', $user, 'week
       </li>
     <?php endforeach; ?>
   </ul>
-  <form method="post" action="tasks" class="task-add">
+  <form method="post" action="<?= url('tasks') ?>" class="task-add">
     <?= csrf_field() ?>
     <input type="hidden" name="event_id" value="<?= $id ?>">
     <input type="hidden" name="occ_date" value="<?= $isSeries ? e((string)$occ) : '' ?>">

@@ -4,6 +4,7 @@
  *   php -S localhost:8000 -t public public/router.php
  * Inutile sous Apache (le .htaccess s'en charge).
  */
+$_SERVER['CLEAN_URLS'] = '1';
 $path = rawurldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
 
 if (str_contains($path, '..')) {

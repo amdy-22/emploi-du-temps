@@ -1,9 +1,9 @@
 /* Service worker : appli installable + consultation hors ligne des pages déjà visitées. */
-const STATIC = 'edt-static-v2';
-const PAGES = 'edt-pages-v2';
+const STATIC = 'edt-static-v3';
+const PAGES = 'edt-pages-v3';
 const ASSETS = ['assets/style.css?v=2', 'assets/app.js?v=2', 'assets/icons/icon-192.png', 'offline.html'];
 // Pages d'agenda consultables hors ligne (jamais les formulaires ni les pages de compte)
-const OFFLINE_PAGES = /\/(week|day|month|list|tasks)(\?|$)/;
+const OFFLINE_PAGES = /\/(week|day|month|list|tasks)(\.php)?(\?|$)/;
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(STATIC).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

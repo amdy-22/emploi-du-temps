@@ -24,7 +24,7 @@ render_header('Semaine', $user, 'week');
 <div class="toolbar">
   <div class="toolbar-left">
     <a class="btn" href="?date=<?= $monday->modify('-7 days')->format('Y-m-d') ?>" aria-label="Semaine précédente">‹</a>
-    <a class="btn" href="week">Aujourd'hui</a>
+    <a class="btn" href="<?= url('week') ?>">Aujourd'hui</a>
     <a class="btn" href="?date=<?= $monday->modify('+7 days')->format('Y-m-d') ?>" aria-label="Semaine suivante">›</a>
     <h1 class="view-title"><?= e($title) ?></h1>
   </div>
@@ -34,7 +34,7 @@ render_header('Semaine', $user, 'week');
       <input type="date" name="date" value="<?= e($ref->format('Y-m-d')) ?>" onchange="this.form.submit()" aria-label="Aller à la date">
     </form>
     <button type="button" class="btn" data-print>Imprimer / PDF</button>
-    <a class="btn btn-primary" href="event?date=<?= e($ref->format('Y-m-d')) ?>">+ Nouveau</a>
+    <a class="btn btn-primary" href="<?= url('event') ?>?date=<?= e($ref->format('Y-m-d')) ?>">+ Nouveau</a>
   </div>
 </div>
 <p class="print-only print-title"><?= e($user['name']) ?> · <?= e($title) ?></p>
@@ -52,8 +52,8 @@ render_header('Semaine', $user, 'week');
       $list = array_filter($occs, fn($o) => max($o['start_dt']->format('Y-m-d'), $monday->format('Y-m-d')) === $k); ?>
     <section class="agenda-day <?= $k === $today ? 'is-today' : '' ?>">
       <header>
-        <h2><a href="day?date=<?= e($k) ?>"><?= e(date_fr($d)) ?></a></h2>
-        <a href="event?date=<?= e($k) ?>" class="btn btn-small" aria-label="Ajouter">+</a>
+        <h2><a href="<?= url('day') ?>?date=<?= e($k) ?>"><?= e(date_fr($d)) ?></a></h2>
+        <a href="<?= url('event') ?>?date=<?= e($k) ?>" class="btn btn-small" aria-label="Ajouter">+</a>
       </header>
       <?php if (!$list): ?><p class="muted small">Rien de prévu.</p><?php endif; ?>
       <?php render_agenda_items($list, $taskCounts); ?>

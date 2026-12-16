@@ -4,6 +4,9 @@ DirectoryIndex index.php
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
+  # Signale à PHP que les adresses sans .php fonctionnent (sinon il génère des liens .php)
+  RewriteRule ^ - [E=CLEAN_URLS:1]
+
   # Transmet l'en-tête Authorization à PHP (API) sur les hébergements qui le suppriment
   RewriteCond %{HTTP:Authorization} .
   RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

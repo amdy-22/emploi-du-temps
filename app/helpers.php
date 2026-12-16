@@ -27,9 +27,28 @@ function app_name(): string
     return (string)config('app.name', 'Mon Emploi du Temps');
 }
 
+/**
+ * Les adresses sans .php ("/week") ne marchent que si la réécriture d'URL est active
+ * (.htaccess sous Apache, router.php avec "php -S"). Ces deux mécanismes posent CLEAN_URLS ;
+ * sinon on génère automatiquement des liens en .php, et le site fonctionne quand même.
+ */
+function clean_urls(): bool
+{
+    return !empty($_SERVER['CLEAN_URLS']) || !empty($_SERVER['REDIRECT_CLEAN_URLS'])
+        || !empty($_SERVER['REDIRECT_REDIRECT_CLEAN_URLS']);
+}
+
+/** Lien vers une page : url('week') -> "week" ou "week.php" ; garde ?requête et #ancre. */
+function url(string $page): string
+{
+    if (clean_urls() || !preg_match('/^([a-z][a-z-]*)([?#].*)?$/', $page, $m)) return $page;
+    return $m[1] . '.php' . ($m[2] ?? '');
+}
+
 /** URL absolue d'une page (pour les emails et le cron). */
 function app_url(string $path = ''): string
 {
+    $path = url($path);
     $base = rtrim((string)config('app.url', ''), '/');
     if ($base === '' && !empty($_SERVER['HTTP_HOST'])) {
         $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
@@ -46,7 +65,7 @@ function is_post(): bool
 
 function redirect(string $url): never
 {
-    header('Location: ' . $url);
+    header('Location: ' . url($url));
     exit;
 }
 

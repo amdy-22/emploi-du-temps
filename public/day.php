@@ -23,7 +23,7 @@ render_header(date_fr($day), $user, 'day');
 <div class="toolbar">
   <div class="toolbar-left">
     <a class="btn" href="?date=<?= $day->modify('-1 day')->format('Y-m-d') ?>" aria-label="Jour précédent">‹</a>
-    <a class="btn" href="day">Aujourd'hui</a>
+    <a class="btn" href="<?= url('day') ?>">Aujourd'hui</a>
     <a class="btn" href="?date=<?= $day->modify('+1 day')->format('Y-m-d') ?>" aria-label="Jour suivant">›</a>
     <h1 class="view-title"><?= e(date_fr($day)) ?></h1>
   </div>
@@ -33,7 +33,7 @@ render_header(date_fr($day), $user, 'day');
       <input type="date" name="date" value="<?= e($k) ?>" onchange="this.form.submit()" aria-label="Aller à la date">
     </form>
     <button type="button" class="btn" data-print>Imprimer / PDF</button>
-    <a class="btn btn-primary" href="event?date=<?= e($k) ?>">+ Nouveau</a>
+    <a class="btn btn-primary" href="<?= url('event') ?>?date=<?= e($k) ?>">+ Nouveau</a>
   </div>
 </div>
 <p class="print-only print-title"><?= e($user['name']) ?> · <?= e(date_fr($day)) ?></p>
@@ -50,7 +50,7 @@ render_header(date_fr($day), $user, 'day');
     <ul class="task-list">
       <?php foreach ($dayTasks as $t): ?>
         <li class="<?= $t['done_at'] ? 'is-done' : '' ?>">
-          <form method="post" action="tasks" class="inline">
+          <form method="post" action="<?= url('tasks') ?>" class="inline">
             <?= csrf_field() ?>
             <input type="hidden" name="id" value="<?= (int)$t['id'] ?>">
             <input type="hidden" name="back" value="day?date=<?= e($k) ?>">
@@ -60,7 +60,7 @@ render_header(date_fr($day), $user, 'day');
         </li>
       <?php endforeach; ?>
     </ul>
-    <form method="post" action="tasks" class="task-add">
+    <form method="post" action="<?= url('tasks') ?>" class="task-add">
       <?= csrf_field() ?>
       <input type="hidden" name="due_date" value="<?= e($k) ?>">
       <input type="hidden" name="back" value="day?date=<?= e($k) ?>">

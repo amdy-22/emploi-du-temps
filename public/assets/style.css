@@ -391,3 +391,7 @@ form.card.cat-form { max-width: 760px; }
   .month-ev-time, .month-ev-title { display: inline; }
   a { color: inherit; }
 }
+
+/* Page Importer : colonne "Obligatoire" centrée */
+.format-table th:nth-child(2),
+.format-table td:nth-child(2) { text-align: center; }

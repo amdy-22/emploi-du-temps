@@ -64,7 +64,7 @@ render_header('Statistiques', $user, 'stats');
 <div class="toolbar">
   <div class="toolbar-left">
     <a class="btn" href="?month=<?= $first->modify('-1 month')->format('Y-m') ?>">‹</a>
-    <a class="btn" href="stats">Ce mois-ci</a>
+    <a class="btn" href="<?= url('stats') ?>">Ce mois-ci</a>
     <a class="btn" href="?month=<?= $first->modify('+1 month')->format('Y-m') ?>">›</a>
     <h1 class="view-title">Statistiques · <?= e(MOIS[(int)$first->format('n')] . ' ' . $first->format('Y')) ?></h1>
   </div>

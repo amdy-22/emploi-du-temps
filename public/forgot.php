@@ -35,6 +35,6 @@ render_header('Mot de passe oublié');
     <button type="submit" class="btn btn-primary btn-block">Envoyer le lien</button>
   </form>
 <?php endif; ?>
-  <p class="auth-switch"><a href="login">Retour à la connexion</a></p>
+  <p class="auth-switch"><a href="<?= url('login') ?>">Retour à la connexion</a></p>
 </div>
 <?php render_footer();

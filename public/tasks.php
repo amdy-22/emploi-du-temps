@@ -69,7 +69,7 @@ render_header('Tâches', $user, 'tasks');
             <?= e($t['title']) ?>
             <?php if ($t['due_date']): ?><small class="muted">· <?= e(date_short(new DateTimeImmutable($t['due_date']))) ?></small><?php endif; ?>
             <?php if ($t['event_id']): ?>
-              <a class="task-ev small" href="event?id=<?= (int)$t['event_id'] ?><?= $t['occ_date'] ? '&amp;occ=' . e($t['occ_date']) : '' ?>"><i style="background: <?= e($t['event_color'] ?: '#64748b') ?>"></i><?= e($t['event_title']) ?></a>
+              <a class="task-ev small" href="<?= url('event') ?>?id=<?= (int)$t['event_id'] ?><?= $t['occ_date'] ? '&amp;occ=' . e($t['occ_date']) : '' ?>"><i style="background: <?= e($t['event_color'] ?: '#64748b') ?>"></i><?= e($t['event_title']) ?></a>
             <?php endif; ?>
           </span>
           <form method="post" class="inline">

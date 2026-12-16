@@ -3,6 +3,7 @@
  * API JSON v1. Authentification : en-tête "Authorization: Bearer edt_xxx" (clé créée dans Compte).
  *
  *   GET    /api/v1                       documentation courte
+ *   (sans réécriture d'URL : /api.php/v1/...)
  *   GET    /api/v1/me
  *   GET    /api/v1/categories
  *   GET    /api/v1/events?from=AAAA-MM-JJ&to=AAAA-MM-JJ   occurrences (92 jours max)
@@ -25,8 +26,8 @@ $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($method === 'OPTIONS') { http_response_code(204); exit; }
 
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '';
-$pos = strpos($path, '/api/');
-$route = $pos === false ? '' : trim(substr($path, $pos + 5), '/');   // ex. "v1/events/12"
+// "/api/v1/events/12" (avec réécriture) ou "/api.php/v1/events/12" (sans)
+$route = preg_match('#/api(?:\.php)?(/.*)?$#', $path, $m) ? trim($m[1] ?? '', '/') : '';
 $parts = $route === '' ? [] : explode('/', $route);
 
 if (($parts[0] ?? '') !== 'v1') api_error(404, 'Version d\'API inconnue. Utilisez /api/v1.');
@@ -41,6 +42,12 @@ if ($resource === '') {
 
 // Authentification
 $auth = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
+if ($auth === '' && function_exists('getallheaders')) {
+    // Certains Apache (sans la règle du .htaccess) ne transmettent pas cet en-tête dans $_SERVER
+    foreach (getallheaders() as $name => $value) {
+        if (strcasecmp($name, 'Authorization') === 0) $auth = $value;
+    }
+}
 $key = preg_match('/^Bearer\s+(\S+)$/i', $auth, $m) ? $m[1] : (string)($_SERVER['HTTP_X_API_KEY'] ?? '');
 $user = user_from_api_token($key);
 if (!$user) api_error(401, 'Clé API manquante ou invalide.');

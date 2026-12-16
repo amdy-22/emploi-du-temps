@@ -104,14 +104,14 @@ render_header('Importer', $user, 'import');
     </label>
     <div class="actions">
       <button type="submit" name="action" value="upload" class="btn btn-primary">Analyser le fichier</button>
-      <a class="btn" href="import-modele">Télécharger le modèle</a>
+      <a class="btn" href="<?= url('import-modele') ?>">Télécharger le modèle</a>
     </div>
   </form>
 
   <section class="card form-wide">
     <h2>Format attendu</h2>
     <p class="small">Une ligne d'en-tête, puis un créneau par ligne. Rien n'est enregistré avant votre confirmation.</p>
-    <table class="table small">
+    <table class="table small format-table">
       <thead><tr><th>Colonne</th><th>Obligatoire</th><th>Exemple</th></tr></thead>
       <tbody>
         <tr><td>Titre</td><td>oui</td><td>Cours de 5G Core</td></tr>

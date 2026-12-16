@@ -35,7 +35,7 @@ render_header('Nouveau mot de passe');
   <h1>Nouveau mot de passe</h1>
 <?php if (!$token): ?>
   <div class="flash flash-error">Ce lien est invalide ou a expiré.</div>
-  <p><a class="btn btn-block" href="forgot">Demander un nouveau lien</a></p>
+  <p><a class="btn btn-block" href="<?= url('forgot') ?>">Demander un nouveau lien</a></p>
 <?php else: ?>
   <?php if ($error): ?><div class="flash flash-error"><?= e($error) ?></div><?php endif; ?>
   <form method="post">

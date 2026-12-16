@@ -22,14 +22,14 @@ render_header($title, $user, 'month');
 <div class="toolbar">
   <div class="toolbar-left">
     <a class="btn" href="?date=<?= $first->modify('-1 month')->format('Y-m-d') ?>" aria-label="Mois précédent">‹</a>
-    <a class="btn" href="month">Aujourd'hui</a>
+    <a class="btn" href="<?= url('month') ?>">Aujourd'hui</a>
     <a class="btn" href="?date=<?= $first->modify('+1 month')->format('Y-m-d') ?>" aria-label="Mois suivant">›</a>
     <h1 class="view-title"><?= e($title) ?></h1>
   </div>
   <div class="toolbar-right">
     <?= view_switch('month', $ref) ?>
     <button type="button" class="btn" data-print>Imprimer / PDF</button>
-    <a class="btn btn-primary" href="event?date=<?= e($ref->format('Y-m-d')) ?>">+ Nouveau</a>
+    <a class="btn btn-primary" href="<?= url('event') ?>?date=<?= e($ref->format('Y-m-d')) ?>">+ Nouveau</a>
   </div>
 </div>
 <p class="print-only print-title"><?= e($user['name']) ?> · <?= e($title) ?></p>
@@ -46,18 +46,18 @@ render_header($title, $user, 'month');
       $out = $d->format('n') !== $first->format('n'); ?>
     <div class="month-cell <?= $out ? 'is-out' : '' ?> <?= $k === $today ? 'is-today' : '' ?>">
       <div class="month-cell-head">
-        <a class="month-day" href="day?date=<?= e($k) ?>"><?= (int)$d->format('j') ?></a>
-        <a class="month-add" href="event?date=<?= e($k) ?>" aria-label="Ajouter le <?= e(date_fr($d)) ?>">+</a>
+        <a class="month-day" href="<?= url('day') ?>?date=<?= e($k) ?>"><?= (int)$d->format('j') ?></a>
+        <a class="month-add" href="<?= url('event') ?>?date=<?= e($k) ?>" aria-label="Ajouter le <?= e(date_fr($d)) ?>">+</a>
       </div>
       <?php foreach (array_slice($segs, 0, MAX_PER_CELL) as $s): ?>
-        <a class="month-ev" href="event?id=<?= (int)$s['id'] ?>&amp;occ=<?= e($s['occ_date']) ?>" title="<?= e(occ_time_label($s) . ' ' . $s['title']) ?>">
+        <a class="month-ev" href="<?= url('event') ?>?id=<?= (int)$s['id'] ?>&amp;occ=<?= e($s['occ_date']) ?>" title="<?= e(occ_time_label($s) . ' ' . $s['title']) ?>">
           <i style="background: <?= e($s['color']) ?>"></i>
           <span class="month-ev-time"><?= $s['cont_before'] ? '…' : e($s['start_dt']->format('H:i')) ?></span>
           <span class="month-ev-title"><?= e($s['title']) ?></span>
         </a>
       <?php endforeach; ?>
       <?php if (count($segs) > MAX_PER_CELL): ?>
-        <a class="month-more" href="day?date=<?= e($k) ?>">+ <?= count($segs) - MAX_PER_CELL ?> autre<?= count($segs) - MAX_PER_CELL > 1 ? 's' : '' ?></a>
+        <a class="month-more" href="<?= url('day') ?>?date=<?= e($k) ?>">+ <?= count($segs) - MAX_PER_CELL ?> autre<?= count($segs) - MAX_PER_CELL > 1 ? 's' : '' ?></a>
       <?php endif; ?>
     </div>
   <?php endfor; ?>

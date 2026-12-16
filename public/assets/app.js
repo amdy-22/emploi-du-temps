@@ -137,7 +137,7 @@
   }
 
   function send(payload) {
-    return fetch('ajax?action=move', {
+    return fetch((document.body.dataset.ajax || 'ajax') + '?action=move', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
       body: JSON.stringify(payload),

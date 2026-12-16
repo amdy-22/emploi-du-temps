@@ -27,7 +27,7 @@ Toute personne qui a l'URL peut créer un compte. Chaque utilisateur ne voit que
 - **PWA** : installable sur le téléphone comme une appli, avec consultation hors ligne des pages déjà ouvertes
 - **Espace admin** : statistiques d'usage, recherche de comptes, désactivation, vérification manuelle, suppression
 - **API JSON** avec clés personnelles (pour une future appli mobile)
-- **Adresses sans `.php`** (`/week`, `/event?id=3`...), les anciennes adresses sont redirigées
+- **Adresses sans `.php`** (`/week`, `/event?id=3`...) quand le serveur le permet, avec repli automatique sur `.php` sinon
 
 ## Sécurité
 
@@ -72,9 +72,16 @@ Le lien « Admin » apparaît alors dans le menu.
 
 ### Lancer
 - **Local, rapide** : `php -S localhost:8000 -t public public/router.php`, puis http://localhost:8000
-- **WAMP** : copier le dossier dans `www/`, activer `rewrite_module` (clic sur WAMP > Apache > Modules), puis ouvrir `http://localhost/emploi-du-temps/`
+  (n'oubliez pas `public/router.php` à la fin : c'est lui qui gère les adresses sans `.php`)
+- **WAMP** : copier le dossier dans `www/`, puis ouvrir `http://localhost/emploi-du-temps/`.
+  Pour les adresses sans `.php`, activez `rewrite_module` (icône WAMP > Apache > Modules)
 - **AlwaysData / Apache** : faire pointer la racine du site sur `public/`. Le `.htaccess` gère les adresses sans `.php` et l'API
 - **Nginx** : `try_files $uri $uri/ $uri.php?$query_string;` et `location /api/ { rewrite ^ /api.php last; }`
+
+### Adresses sans .php : détection automatique
+L'application détecte si la réécriture d'URL fonctionne (le `.htaccess` ou `router.php` le lui signalent) :
+- **active** : liens propres (`/week`, `/event?id=3`), les anciennes adresses en `.php` sont redirigées ;
+- **inactive** (`php -S` sans `router.php`, `rewrite_module` désactivé, `.htaccess` ignoré...) : l'application génère automatiquement des liens en `.php` (`/week.php`) et **tout fonctionne quand même**. L'API est alors à l'adresse `api.php/v1/...` au lieu de `api/v1/...`.
 
 ### Rappels par email (cron)
 À lancer toutes les 5 minutes :

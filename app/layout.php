@@ -28,23 +28,23 @@ function render_header(string $title, ?array $user = null, string $active = ''):
   <link rel="icon" href="assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
 </head>
-<body class="<?= $user ? 'is-app' : 'is-guest' ?>" data-csrf="<?= e(csrf_token()) ?>">
+<body class="<?= $user ? 'is-app' : 'is-guest' ?>" data-csrf="<?= e(csrf_token()) ?>" data-ajax="<?= e(url('ajax')) ?>">
   <div class="offline-banner" hidden>Hors ligne : vous consultez la dernière version enregistrée.</div>
 <?php if ($user): ?>
   <header class="topbar">
-    <a class="brand" href="week"><span class="brand-dot"></span><?= e(app_name()) ?></a>
+    <a class="brand" href="<?= url('week') ?>"><span class="brand-dot"></span><?= e(app_name()) ?></a>
     <nav class="nav">
-      <a href="week" class="<?= $agenda ? 'active' : '' ?>">Agenda</a>
-      <a href="tasks" class="<?= $active === 'tasks' ? 'active' : '' ?>">Tâches</a>
-      <a href="stats" class="<?= $active === 'stats' ? 'active' : '' ?>">Statistiques</a>
-      <a href="import" class="<?= $active === 'import' ? 'active' : '' ?>">Importer</a>
-      <a href="categories" class="<?= $active === 'categories' ? 'active' : '' ?>">Catégories</a>
-      <a href="account" class="<?= $active === 'account' ? 'active' : '' ?>">Compte</a>
+      <a href="<?= url('week') ?>" class="<?= $agenda ? 'active' : '' ?>">Agenda</a>
+      <a href="<?= url('tasks') ?>" class="<?= $active === 'tasks' ? 'active' : '' ?>">Tâches</a>
+      <a href="<?= url('stats') ?>" class="<?= $active === 'stats' ? 'active' : '' ?>">Statistiques</a>
+      <a href="<?= url('import') ?>" class="<?= $active === 'import' ? 'active' : '' ?>">Importer</a>
+      <a href="<?= url('categories') ?>" class="<?= $active === 'categories' ? 'active' : '' ?>">Catégories</a>
+      <a href="<?= url('account') ?>" class="<?= $active === 'account' ? 'active' : '' ?>">Compte</a>
       <?php if (!empty($user['is_admin'])): ?>
-        <a href="admin" class="<?= $active === 'admin' ? 'active' : '' ?>">Admin</a>
+        <a href="<?= url('admin') ?>" class="<?= $active === 'admin' ? 'active' : '' ?>">Admin</a>
       <?php endif; ?>
       <button type="button" class="link theme-toggle" title="Mode clair / sombre" aria-label="Changer de thème"></button>
-      <form method="post" action="logout" class="inline">
+      <form method="post" action="<?= url('logout') ?>" class="inline">
         <?= csrf_field() ?>
         <button type="submit" class="link">Déconnexion</button>
       </form>
@@ -93,7 +93,7 @@ function view_switch(string $active, DateTimeImmutable $date): string
     $html = '<div class="segmented" role="tablist">';
     foreach ($tabs as $k => $label) {
         $param = $k === 'list' ? 'from' : 'date';
-        $html .= '<a href="' . $k . '?' . $param . '=' . $d . '" class="' . ($k === $active ? 'on' : '') . '">' . $label . '</a>';
+        $html .= '<a href="' . url($k) . '?' . $param . '=' . $d . '" class="' . ($k === $active ? 'on' : '') . '">' . $label . '</a>';
     }
     return $html . '</div>';
 }
@@ -133,7 +133,7 @@ function render_time_grid(array $days, array $byDay, array $user, array $taskCou
   <div class="grid-head">
     <div class="corner"></div>
     <?php foreach ($days as $d): $k = $d->format('Y-m-d'); ?>
-      <a class="day-head <?= $k === $today ? 'is-today' : '' ?>" href="day?date=<?= e($k) ?>">
+      <a class="day-head <?= $k === $today ? 'is-today' : '' ?>" href="<?= url('day') ?>?date=<?= e($k) ?>">
         <span><?= JOURS_COURTS[(int)$d->format('N')] ?></span>
         <strong><?= (int)$d->format('j') ?></strong>
       </a>
@@ -149,7 +149,7 @@ function render_time_grid(array $days, array $byDay, array $user, array $taskCou
       <div class="day-col <?= $k === $today ? 'is-today' : '' ?>" data-date="<?= e($k) ?>">
         <?php for ($h = $startH; $h < $endH; $h++): ?>
           <a class="slot" style="top: <?= ($h - $startH) * HOUR_PX ?>px"
-             href="event?date=<?= e($k) ?>&amp;start=<?= sprintf('%02d:00', $h) ?>"
+             href="<?= url('event') ?>?date=<?= e($k) ?>&amp;start=<?= sprintf('%02d:00', $h) ?>"
              title="Ajouter un créneau le <?= e(date_fr($d)) ?> à <?= $h ?>h" aria-label="Ajouter à <?= $h ?>h"></a>
         <?php endfor; ?>
         <?php foreach (layout_day($byDay[$k] ?? []) as $s):
@@ -171,7 +171,7 @@ function render_time_grid(array $days, array $byDay, array $user, array $taskCou
                 : $s['start_dt']->format('H:i') . '–' . $s['end_dt']->format('H:i'));
         ?>
           <a class="event <?= $short ? 'is-short' : '' ?> <?= $drag ? 'is-draggable' : '' ?> <?= $s['cont_before'] ? 'cont-before' : '' ?> <?= $s['cont_after'] ? 'cont-after' : '' ?>"
-             href="event?id=<?= (int)$s['id'] ?>&amp;occ=<?= e($s['occ_date']) ?>" draggable="false"
+             href="<?= url('event') ?>?id=<?= (int)$s['id'] ?>&amp;occ=<?= e($s['occ_date']) ?>" draggable="false"
              data-id="<?= (int)$s['id'] ?>" data-occ="<?= e($s['occ_date']) ?>"
              data-recurring="<?= $s['recurrence'] === 'weekly' ? '1' : '0' ?>"
              data-start="<?= $s['seg_start'] ?>" data-end="<?= $s['seg_end'] ?>"
@@ -194,7 +194,7 @@ function render_agenda_items(array $occs, array $taskCounts): void
 {
     foreach ($occs as $o):
         $tasks = task_count_for($taskCounts, $o); ?>
-      <a class="agenda-item" href="event?id=<?= (int)$o['id'] ?>&amp;occ=<?= e($o['occ_date']) ?>" style="border-left-color: <?= e($o['color']) ?>">
+      <a class="agenda-item" href="<?= url('event') ?>?id=<?= (int)$o['id'] ?>&amp;occ=<?= e($o['occ_date']) ?>" style="border-left-color: <?= e($o['color']) ?>">
         <span class="agenda-time"><?= e(occ_time_label($o)) ?></span>
         <span class="agenda-title"><?= e($o['title']) ?><?= $o['recurrence'] === 'weekly' ? ' <small>↻</small>' : '' ?><?= $tasks ? ' <small class="ev-tasks">☑ ' . $tasks . '</small>' : '' ?></span>
         <span class="agenda-loc"><?= e(implode(' · ', array_filter([$o['category_name'] ?? null, $o['location']]))) ?></span>
