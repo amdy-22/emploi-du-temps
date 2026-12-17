@@ -100,6 +100,7 @@ $apiTokens = $st->fetchAll();
 
 render_header('Compte', $user, 'account');
 ?>
+<div class="narrow">
 <div class="page-head">
   <h1>Mon compte</h1>
   <p class="muted"><?= e($user['email']) ?></p>
@@ -226,4 +227,5 @@ render_header('Compte', $user, 'account');
     <button type="submit" name="action" value="delete" class="btn btn-danger">Supprimer mon compte</button>
   </div>
 </form>
+</div>
 <?php render_footer();
