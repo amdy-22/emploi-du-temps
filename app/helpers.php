@@ -63,9 +63,21 @@ function is_post(): bool
     return ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
 }
 
+/** Chemin du dossier public vu par le navigateur, ex. "/" ou "/emploi-du-temps/public/". */
+function base_path(): string
+{
+    return rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/') . '/';
+}
+
 function redirect(string $url): never
 {
-    header('Location: ' . url($url));
+    $url = url($url);
+    // Une page interne ("week.php?date=...") devient un chemin absolu ("/week.php?date=..."),
+    // sinon le navigateur la résoudrait par rapport à l'adresse courante (ex. /a/b/week.php).
+    if (preg_match('/^[a-z][a-z-]*(\.php)?([?#].*)?$/', $url)) {
+        $url = base_path() . $url;
+    }
+    header('Location: ' . $url);
     exit;
 }
 
