@@ -209,6 +209,12 @@ render_header('Compte', $user, 'account');
   </form>
 </section>
 
+<section class="card form-wide">
+  <h2>Mes données</h2>
+  <p class="muted small">Téléchargez une copie de tout ce que l'application conserve sur vous : profil, catégories, créneaux, tâches (fichier JSON). Les mots de passe et clés ne sont jamais inclus.</p>
+  <a class="btn" href="<?= url('export-data') ?>">Télécharger mes données</a>
+</section>
+
 <form method="post" class="card danger-zone form-grid" data-confirm="Supprimer définitivement votre compte et tout votre emploi du temps ?">
   <?= csrf_field() ?>
   <h2 class="span-2">Supprimer mon compte</h2>
