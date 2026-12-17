@@ -128,6 +128,7 @@ $parent = $event && $event['parent_id'] ? find_event($uid, (int)$event['parent_i
 
 render_header($event ? 'Modifier un créneau' : 'Nouveau créneau', $user, 'week');
 ?>
+<div class="narrow">
 <div class="page-head">
   <a href="<?= e($back) ?>" class="back">← Retour à la semaine</a>
   <h1><?= $event ? 'Modifier le créneau' : 'Nouveau créneau' ?></h1>
@@ -313,4 +314,5 @@ render_header($event ? 'Modifier un créneau' : 'Nouveau créneau', $user, 'week
   </form>
 </div>
 <?php endif; ?>
+</div>
 <?php render_footer();
