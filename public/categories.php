@@ -55,6 +55,7 @@ $categories = $st->fetchAll();
 
 render_header('Catégories', $user, 'categories');
 ?>
+<div class="narrow">
 <div class="page-head">
   <h1>Catégories</h1>
   <p class="muted">Chaque catégorie a sa couleur dans l'emploi du temps.</p>
@@ -88,4 +89,5 @@ render_header('Catégories', $user, 'categories');
   <input type="text" name="name" maxlength="60" required placeholder="Ex. Stage, Église, Projet perso...">
   <button type="submit" name="action" value="create" class="btn btn-primary">Ajouter</button>
 </form>
+</div>
 <?php render_footer();
