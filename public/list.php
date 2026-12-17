@@ -26,6 +26,26 @@ foreach ($occs as $o) {
     $groups[$k][] = $o;
 }
 ksort($groups);
+// Export CSV de la liste filtrée (s'ouvre dans Excel)
+if (($_GET['format'] ?? '') === 'csv') {
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="creneaux-' . $from->format('Y-m-d') . '.csv"');
+    echo "\xEF\xBB\xBF"; // BOM pour qu'Excel lise bien les accents
+    $out = fopen('php://output', 'w');
+    fputcsv($out, ['Date', 'Début', 'Fin', 'Titre', 'Catégorie', 'Lieu', 'Notes'], ';', '"', '');
+    foreach ($groups as $list) {
+        foreach ($list as $o) {
+            fputcsv($out, [
+                $o['start_dt']->format('d/m/Y'), $o['start_dt']->format('H:i'),
+                $o['end_dt']->format('d/m/Y') === $o['start_dt']->format('d/m/Y') ? $o['end_dt']->format('H:i') : $o['end_dt']->format('d/m/Y H:i'),
+                $o['title'], $o['category_name'] ?? '', $o['location'] ?? '', $o['notes'] ?? '',
+            ], ';', '"', '');
+        }
+    }
+    fclose($out);
+    exit;
+}
+
 $categories = get_categories($uid);
 $taskCounts = open_task_counts($uid);
 $today = (new DateTimeImmutable('today'))->format('Y-m-d');
@@ -40,7 +60,10 @@ render_header('Liste', $user, 'list');
     <a class="btn" href="?from=<?= $from->modify("+$span days")->format('Y-m-d') ?>&amp;<?= $keep ?>">›</a>
     <h1 class="view-title"><?= e(date_fr($from, false)) ?> → <?= e(date_fr($to, false)) ?></h1>
   </div>
-  <div class="toolbar-right"><?= view_switch('list', $from) ?></div>
+  <div class="toolbar-right">
+    <?= view_switch('list', $from) ?>
+    <a class="btn" href="?from=<?= e($from->format('Y-m-d')) ?>&amp;<?= $keep ?>&amp;format=csv">Exporter (CSV)</a>
+  </div>
 </div>
 <form method="get" class="filters">
   <input type="hidden" name="from" value="<?= e($from->format('Y-m-d')) ?>">
