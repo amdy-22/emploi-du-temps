@@ -46,6 +46,7 @@ if (is_post()) {
 
 render_header('Importer', $user, 'import');
 ?>
+<div class="narrow">
 <div class="page-head">
   <h1>Importer un emploi du temps</h1>
   <p class="muted">Depuis un fichier Excel (.xlsx) ou CSV, par exemple le planning de cours fourni par votre école.</p>
@@ -128,4 +129,5 @@ render_header('Importer', $user, 'import');
     </table>
   </section>
 <?php endif; ?>
+</div>
 <?php render_footer();
