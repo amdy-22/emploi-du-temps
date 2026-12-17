@@ -399,3 +399,16 @@ form.card.cat-form { max-width: 760px; }
 /* Page Importer : colonne "Obligatoire" centrée */
 .format-table th:nth-child(2),
 .format-table td:nth-child(2) { text-align: center; }
+
+/* Champ "Choisir un fichier" (page Importer) */
+input[type=file] { padding: .45rem; border-style: dashed; cursor: pointer; color: var(--muted); }
+input[type=file]:hover { border-color: var(--primary); }
+input[type=file]::file-selector-button {
+  font: inherit; font-weight: 600; margin-right: .8rem; padding: .45rem 1rem;
+  border: 1px solid var(--primary); border-radius: 6px;
+  background: var(--primary-soft); color: var(--primary); cursor: pointer;
+  transition: background .15s, color .15s;
+}
+input[type=file]::file-selector-button:hover { background: var(--primary); color: #fff; }
+:root[data-theme="dark"] input[type=file]::file-selector-button:hover { color: #0f1117; }
+.form-wide > label + .actions { margin-top: 1rem; }
