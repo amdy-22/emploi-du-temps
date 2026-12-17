@@ -34,6 +34,7 @@ render_header('Semaine', $user, 'week');
       <input type="date" name="date" value="<?= e($ref->format('Y-m-d')) ?>" onchange="this.form.submit()" aria-label="Aller à la date">
     </form>
     <button type="button" class="btn" data-print>Imprimer / PDF</button>
+    <a class="btn" href="<?= url('ics') ?>?date=<?= e($monday->format('Y-m-d')) ?>" title="Fichier à importer dans Google Agenda, Outlook ou l'agenda du téléphone">Exporter (.ics)</a>
     <a class="btn btn-primary" href="<?= url('event') ?>?date=<?= e($ref->format('Y-m-d')) ?>">+ Nouveau</a>
   </div>
 </div>
