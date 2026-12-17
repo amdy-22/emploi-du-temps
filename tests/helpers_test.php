@@ -1,0 +1,65 @@
+<?php
+// Fonctions utilitaires : dates, heures, durées, URL
+
+test('parse_time accepte HH:MM et HH:MM:SS', function () {
+    eq('08:05', parse_time('08:05'));
+    eq('23:59', parse_time('23:59:00'));
+});
+
+test('parse_time refuse les heures invalides', function () {
+    eq(null, parse_time('24:00'));
+    eq(null, parse_time('8h'));
+    eq(null, parse_time(''));
+});
+
+test('parse_date refuse une date inexistante', function () {
+    ok(parse_date('2026-02-28') !== null);
+    eq(null, parse_date('2026-02-30'));
+    eq(null, parse_date('15/12/2026'));
+});
+
+test('minutes et minutes_to_hm sont réciproques', function () {
+    eq(510, minutes('08:30'));
+    eq('08:30', minutes_to_hm(510));
+    eq('23:59', minutes_to_hm(5000), 'borné à 23:59');
+});
+
+test('monday_of renvoie le lundi, même un dimanche', function () {
+    eq('2026-12-14', monday_of(new DateTimeImmutable('2026-12-20'))->format('Y-m-d'));
+    eq('2026-12-14', monday_of(new DateTimeImmutable('2026-12-14'))->format('Y-m-d'));
+});
+
+test('days_between compte les jours (négatif si à rebours)', function () {
+    eq(1, days_between('2026-12-31', '2027-01-01'));
+    eq(-7, days_between('2026-12-21', '2026-12-14'));
+});
+
+test('fmt_duration affiche les heures et minutes', function () {
+    eq('1h30', fmt_duration(90));
+    eq('2h', fmt_duration(120));
+    eq('0h05', fmt_duration(5));
+});
+
+test('date_fr écrit la date en français', function () {
+    eq('Jeudi 17 décembre 2026', date_fr(new DateTimeImmutable('2026-12-17')));
+});
+
+test('normalize_label ignore accents et majuscules', function () {
+    eq('categorie', normalize_label('Catégorie'));
+    eq('jusqu_au', normalize_label("Jusqu'au"));
+});
+
+test('text_on choisit un texte lisible sur la couleur de fond', function () {
+    eq('#ffffff', text_on('#4f46e5'));
+    eq('#111827', text_on('#fde68a'));
+});
+
+test('url ajoute .php seulement sans réécriture d\'URL', function () {
+    unset($_SERVER['CLEAN_URLS']);
+    eq('week.php?date=2026-12-14', url('week?date=2026-12-14'));
+    eq('account.php#api', url('account#api'));
+    eq('?date=x', url('?date=x'), 'un lien relatif ne change pas');
+    $_SERVER['CLEAN_URLS'] = '1';
+    eq('week?date=2026-12-14', url('week?date=2026-12-14'));
+    unset($_SERVER['CLEAN_URLS']);
+});
