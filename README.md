@@ -3,6 +3,18 @@
 Application web de gestion d'emploi du temps personnel en **PHP natif + MySQL**, sans framework.
 Toute personne qui a l'URL peut créer un compte. Chaque utilisateur ne voit que ses propres données.
 
+## Aperçu
+
+| Semaine | Mois |
+|---|---|
+| ![Vue semaine](docs/screenshots/semaine.png) | ![Vue mois](docs/screenshots/mois.png) |
+
+| Statistiques | Mode sombre |
+|---|---|
+| ![Statistiques](docs/screenshots/statistiques.png) | ![Mode sombre](docs/screenshots/mode-sombre.png) |
+
+<p align="center"><img src="docs/screenshots/mobile.png" alt="Version mobile" width="260"></p>
+
 ## Fonctionnalités
 
 **Agenda**
@@ -15,6 +27,7 @@ Toute personne qui a l'URL peut créer un compte. Chaque utilisateur ne voit que
 - **Catégories colorées**, résumé des heures planifiées
 - **Impression / PDF** propre (A4 paysage, sur une page)
 - **Export iCal (.ics)** de la semaine, à importer dans Google Agenda, Outlook ou l'agenda du téléphone
+- **Lien d'abonnement iCal** (Compte > Abonnement agenda) : Google Agenda, Outlook ou l'iPhone affichent l'emploi du temps et se mettent à jour tout seuls
 - **Raccourcis clavier** : ← → pour changer de période, T pour aujourd'hui, Ctrl+Entrée pour enregistrer un créneau
 - **Page 404** personnalisée
 
@@ -41,6 +54,7 @@ Toute personne qui a l'URL peut créer un compte. Chaque utilisateur ne voit que
 - « Mot de passe oublié » ne révèle pas si une adresse a un compte
 - Anti force brute (5 échecs en 15 min par email et IP)
 - Compte désactivé : déconnecté immédiatement, clés API révoquées
+- En-têtes de sécurité : `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`
 - Cookie de session `HttpOnly`, `SameSite=Lax`, `Secure` en HTTPS. Les pages gardées pour le hors ligne sont effacées à la déconnexion
 - `app/`, `config/`, `sql/`, `cron/`, `storage/` hors de la racine web, et bloqués par `.htaccess`
 
@@ -57,6 +71,12 @@ Faites d'abord une sauvegarde (phpMyAdmin > Exporter), puis **une seule fois** :
 mysql -u root -p emploi_du_temps < sql/migration_v2.sql
 ```
 Les comptes existants sont marqués comme vérifiés, pour ne bloquer personne. Toutes les données sont conservées.
+
+### Mise à jour depuis la v2
+Pour le lien d'abonnement iCal, **une seule fois** :
+```bash
+mysql -u root -p emploi_du_temps < sql/migration_v3.sql
+```
 
 ### Configuration
 Copiez `config/config.example.php` en `config/config.php` et renseignez :
