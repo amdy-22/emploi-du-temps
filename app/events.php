@@ -490,3 +490,33 @@ function occ_time_label(array $o): string
     }
     return $s . ' → ' . date_short($o['end_dt']) . ' ' . $o['end_dt']->format('H:i');
 }
+
+/* ======================================================================
+   Copie de semaine
+   ====================================================================== */
+
+/**
+ * Copie les créneaux ponctuels d'une semaine vers la semaine suivante.
+ * Les séries ne sont pas copiées : elles se répètent déjà toutes seules.
+ * Un créneau identique déjà présent (même titre, jour et heures) n'est pas dupliqué.
+ * Retourne le nombre de créneaux copiés.
+ */
+function copy_week(int $uid, DateTimeImmutable $monday): int
+{
+    $from = $monday->format('Y-m-d');
+    $to = $monday->modify('+6 days')->format('Y-m-d');
+    $st = db()->prepare("SELECT * FROM events WHERE user_id = ? AND recurrence = 'none' AND parent_id IS NULL
+                          AND start_date BETWEEN ? AND ? ORDER BY start_date, start_time");
+    $st->execute([$uid, $from, $to]);
+    $exists = db()->prepare('SELECT 1 FROM events WHERE user_id = ? AND title = ? AND start_date = ? AND start_time = ? AND end_time = ?');
+
+    $n = 0;
+    foreach ($st->fetchAll() as $ev) {
+        $ev['start_date'] = (new DateTimeImmutable($ev['start_date']))->modify('+7 days')->format('Y-m-d');
+        $exists->execute([$uid, $ev['title'], $ev['start_date'], $ev['start_time'], $ev['end_time']]);
+        if ($exists->fetchColumn()) continue;
+        save_event($uid, $ev);
+        $n++;
+    }
+    return $n;
+}

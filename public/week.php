@@ -35,6 +35,12 @@ render_header('Semaine', $user, 'week');
     </form>
     <button type="button" class="btn" data-print>Imprimer / PDF</button>
     <a class="btn" href="<?= url('ics') ?>?date=<?= e($monday->format('Y-m-d')) ?>" title="Fichier à importer dans Google Agenda, Outlook ou l'agenda du téléphone">Exporter (.ics)</a>
+    <form method="post" action="<?= url('copy-week') ?>" class="inline"
+          data-confirm="Copier les créneaux ponctuels de cette semaine vers la semaine suivante ?">
+      <?= csrf_field() ?>
+      <input type="hidden" name="date" value="<?= e($monday->format('Y-m-d')) ?>">
+      <button type="submit" class="btn" title="Les créneaux récurrents se répètent déjà">Copier → semaine suivante</button>
+    </form>
     <a class="btn btn-primary" href="<?= url('event') ?>?date=<?= e($ref->format('Y-m-d')) ?>">+ Nouveau</a>
   </div>
 </div>
