@@ -42,4 +42,7 @@ if (PHP_SAPI !== 'cli' && !defined('NO_SESSION')) {
     header('X-Frame-Options: DENY');
     header('X-Content-Type-Options: nosniff');
     header('Referrer-Policy: same-origin');
+    // Refuse caméra, micro et géolocalisation, et isole la fenêtre des autres sites
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+    header('Cross-Origin-Opener-Policy: same-origin');
 }
