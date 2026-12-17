@@ -240,6 +240,22 @@
     });
   }
 
+  /* ---------- Raccourcis clavier : ← → période précédente / suivante, T = aujourd'hui ---------- */
+  var navBtns = $$('.toolbar-left > a.btn');
+  if (navBtns.length === 3) {
+    document.addEventListener('keydown', function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (/^(input|textarea|select)$/i.test(e.target.tagName) || e.target.isContentEditable) return;
+      var scopeModal = $('#scope-modal');
+      if (scopeModal && !scopeModal.hidden) return;
+      var target = { ArrowLeft: navBtns[0], ArrowRight: navBtns[2], t: navBtns[1], T: navBtns[1] }[e.key];
+      if (target) {
+        e.preventDefault();
+        window.location.href = target.href;
+      }
+    });
+  }
+
   /* ---------- Appli installable / hors ligne ---------- */
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').then(function (reg) {

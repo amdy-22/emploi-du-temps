@@ -43,7 +43,7 @@ render_header('Semaine', $user, 'week');
 
 <div class="desktop-only">
   <?php render_time_grid($days, $byDay, $user, $taskCounts); ?>
-  <p class="hint muted small">Astuce : faites glisser un créneau pour le déplacer, ou tirez son bord inférieur pour changer sa durée.</p>
+  <p class="hint muted small">Astuce : faites glisser un créneau pour le déplacer, ou tirez son bord inférieur pour changer sa durée. Flèches ← → pour changer de semaine, T pour revenir à aujourd'hui.</p>
 </div>
 
 <div class="mobile-only">
