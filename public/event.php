@@ -246,6 +246,7 @@ render_header($event ? 'Modifier un créneau' : 'Nouveau créneau', $user, 'week
       <button type="submit" name="force" value="1" class="btn btn-warn">Enregistrer quand même</button>
     <?php endif; ?>
     <a href="<?= e($back) ?>" class="btn">Annuler</a>
+    <span class="muted small kbd-hint">Ctrl + Entrée pour enregistrer</span>
   </div>
 </form>
 

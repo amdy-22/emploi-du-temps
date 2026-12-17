@@ -87,6 +87,18 @@
     });
   }
 
+  // Ctrl+Entrée (ou Cmd+Entrée) enregistre le créneau depuis n'importe quel champ
+  var eventForm = $('#event-form');
+  if (eventForm) {
+    eventForm.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        var save = $('button[value="save"]', eventForm);
+        if (eventForm.requestSubmit) eventForm.requestSubmit(save); else save.click();
+      }
+    });
+  }
+
   /* ---------- Ligne "heure actuelle" ---------- */
   var grid = $('.grid');
   var HOUR = 56;
