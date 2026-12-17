@@ -14,6 +14,9 @@ Toute personne qui a l'URL peut créer un compte. Chaque utilisateur ne voit que
 - **Alerte de conflit** quand un créneau en chevauche un autre, avec « Enregistrer quand même »
 - **Catégories colorées**, résumé des heures planifiées
 - **Impression / PDF** propre (A4 paysage, sur une page)
+- **Export iCal (.ics)** de la semaine, à importer dans Google Agenda, Outlook ou l'agenda du téléphone
+- **Raccourcis clavier** : ← → pour changer de période, T pour aujourd'hui, Ctrl+Entrée pour enregistrer un créneau
+- **Page 404** personnalisée
 
 **Rappels, tâches, suivi**
 - **Rappels par email** (5 min à 24 h avant), envoyés par une tâche cron
@@ -173,3 +176,7 @@ emploi-du-temps/
 - `tasks`, `user_tokens`, `api_tokens`, `reminder_log`, `login_attempts`
 
 Les occurrences des séries sont calculées à l'affichage (`expand_rows()` dans `app/events.php`), rien n'est dupliqué en base.
+
+## Licence
+
+Projet sous licence MIT, voir le fichier [LICENSE](LICENSE).
