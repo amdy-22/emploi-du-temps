@@ -80,3 +80,11 @@ function list_tasks(int $uid): array
     $st->execute([$uid]);
     return $st->fetchAll();
 }
+
+/** Nombre de tâches non faites dont la date limite est passée. */
+function overdue_task_count(int $uid): int
+{
+    $st = db()->prepare('SELECT COUNT(*) FROM tasks WHERE user_id = ? AND done_at IS NULL AND due_date < CURDATE()');
+    $st->execute([$uid]);
+    return (int)$st->fetchColumn();
+}

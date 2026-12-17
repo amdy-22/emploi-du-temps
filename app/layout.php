@@ -13,9 +13,8 @@ function render_header(string $title, ?array $user = null, string $active = ''):
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <?php if (defined('BASE_HREF')): ?>  <base href="<?= e(BASE_HREF) ?>">
-  <?php endif; ?>
-  <title><?= e($title) ?> · <?= e(app_name()) ?></title>
+<?php if (defined('BASE_HREF')): ?>  <base href="<?= e(BASE_HREF) ?>">
+<?php endif; ?>  <title><?= e($title) ?> · <?= e(app_name()) ?></title>
   <script>
     (function () {
       var t = null;
@@ -37,7 +36,8 @@ function render_header(string $title, ?array $user = null, string $active = ''):
     <a class="brand" href="<?= url('week') ?>"><span class="brand-dot"></span><?= e(app_name()) ?></a>
     <nav class="nav">
       <a href="<?= url('week') ?>" class="<?= $agenda ? 'active' : '' ?>">Agenda</a>
-      <a href="<?= url('tasks') ?>" class="<?= $active === 'tasks' ? 'active' : '' ?>">Tâches</a>
+      <?php $overdue = overdue_task_count((int)$user['id']); ?>
+      <a href="<?= url('tasks') ?>" class="<?= $active === 'tasks' ? 'active' : '' ?>">Tâches<?php if ($overdue): ?> <span class="badge badge-danger" title="<?= $overdue ?> tâche(s) en retard"><?= $overdue ?></span><?php endif; ?></a>
       <a href="<?= url('stats') ?>" class="<?= $active === 'stats' ? 'active' : '' ?>">Statistiques</a>
       <a href="<?= url('import') ?>" class="<?= $active === 'import' ? 'active' : '' ?>">Importer</a>
       <a href="<?= url('categories') ?>" class="<?= $active === 'categories' ? 'active' : '' ?>">Catégories</a>
