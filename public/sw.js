@@ -1,6 +1,6 @@
 /* Service worker : appli installable + consultation hors ligne des pages déjà visitées. */
-const STATIC = 'edt-static-v3';
-const PAGES = 'edt-pages-v3';
+const STATIC = 'edt-static-v4';
+const PAGES = 'edt-pages-v4';
 const ASSETS = ['assets/style.css?v=2', 'assets/app.js?v=2', 'assets/icons/icon-192.png', 'offline.html'];
 // Pages d'agenda consultables hors ligne (jamais les formulaires ni les pages de compte)
 const OFFLINE_PAGES = /\/(week|day|month|list|tasks)(\.php)?(\?|$)/;
@@ -27,9 +27,20 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin || url.pathname.includes('/api/')) return;
 
-  // Fichiers statiques : cache d'abord
+  // Fichiers statiques : réseau d'abord (pour toujours avoir la dernière version),
+  // copie en cache pour le hors ligne
   if (url.pathname.includes('/assets/')) {
-    e.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
+    e.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(STATIC).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req))
+    );
     return;
   }
 
