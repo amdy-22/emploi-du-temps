@@ -11,6 +11,7 @@ function verify_current_password(int $uid, string $pass): bool
 }
 
 $newToken = null;
+$newFeed = null;
 
 if (is_post()) {
     csrf_check();
@@ -57,6 +58,19 @@ if (is_post()) {
         // Affichée une seule fois, sur cette page (pas de redirection)
     }
 
+    if ($action === 'ical_create') {
+        $raw = random_token();
+        db()->prepare('UPDATE users SET ical_token_hash = ? WHERE id = ?')->execute([hash('sha256', $raw), $uid]);
+        $newFeed = app_url('ics?feed=' . $raw);
+        // Affiché une seule fois, sur cette page (pas de redirection)
+    }
+
+    if ($action === 'ical_disable') {
+        db()->prepare('UPDATE users SET ical_token_hash = NULL WHERE id = ?')->execute([$uid]);
+        flash('success', "Lien d'abonnement désactivé.");
+        redirect('account#ical');
+    }
+
     if ($action === 'api_revoke') {
         db()->prepare('DELETE FROM api_tokens WHERE id = ? AND user_id = ?')->execute([(int)($_POST['token_id'] ?? 0), $uid]);
         flash('success', 'Clé API révoquée.');
@@ -75,6 +89,10 @@ if (is_post()) {
         redirect('login');
     }
 }
+
+$st = db()->prepare('SELECT ical_token_hash IS NOT NULL FROM users WHERE id = ?');
+$st->execute([$uid]);
+$hasFeed = (bool)$st->fetchColumn();
 
 $st = db()->prepare('SELECT id, name, last_used_at, created_at FROM api_tokens WHERE user_id = ? ORDER BY id DESC');
 $st->execute([$uid]);
@@ -128,6 +146,31 @@ render_header('Compte', $user, 'account');
     <button type="submit" name="action" value="password" class="btn btn-primary">Modifier</button>
   </div>
 </form>
+
+<section class="card form-wide" id="ical">
+  <h2>Abonnement agenda</h2>
+  <p class="muted small">Un lien secret pour afficher votre emploi du temps dans Google Agenda (« Autres agendas » &gt; « À partir de l'URL »), Outlook ou l'agenda de l'iPhone. Il se met à jour tout seul (un mois en arrière, six mois en avant). Le site doit être en ligne : un lien vers localhost ne fonctionne pas.</p>
+  <?php if ($newFeed): ?>
+    <div class="flash flash-success">
+      Lien créé. Copiez-le maintenant, il ne sera plus affiché :
+      <code class="token" data-copy><?= e($newFeed) ?></code>
+    </div>
+  <?php elseif ($hasFeed): ?>
+    <p class="small"><span class="badge badge-ok">actif</span> Un lien d'abonnement est en service.</p>
+  <?php endif; ?>
+  <div class="actions">
+    <form method="post" class="inline"<?= $hasFeed || $newFeed ? ' data-confirm="Créer un nouveau lien ? L\'ancien cessera de fonctionner."' : '' ?>>
+      <?= csrf_field() ?>
+      <button type="submit" name="action" value="ical_create" class="btn"><?= $hasFeed || $newFeed ? 'Générer un nouveau lien' : 'Créer un lien d\'abonnement' ?></button>
+    </form>
+    <?php if ($hasFeed || $newFeed): ?>
+    <form method="post" class="inline" data-confirm="Désactiver le lien ? Les agendas abonnés ne seront plus mis à jour.">
+      <?= csrf_field() ?>
+      <button type="submit" name="action" value="ical_disable" class="btn btn-danger">Désactiver</button>
+    </form>
+    <?php endif; ?>
+  </div>
+</section>
 
 <section class="card form-wide" id="api">
   <h2>Clés API</h2>

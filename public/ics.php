@@ -1,9 +1,32 @@
 <?php
-// Export iCalendar (.ics) de la semaine affichée
+// Export iCalendar (.ics) :
+//  - ics?date=AAAA-MM-JJ : semaine affichée (utilisateur connecté)
+//  - ics?feed=JETON      : lien d'abonnement pour Google Agenda / Outlook / iPhone (sans connexion)
 require __DIR__ . '/../app/bootstrap.php';
 require __DIR__ . '/../app/ical.php';
-$user = require_login();
 
+if (isset($_GET['feed'])) {
+    $token = (string)$_GET['feed'];
+    $user = null;
+    if (preg_match('/^[a-f0-9]{64}$/', $token)) {
+        $st = db()->prepare('SELECT id, name FROM users WHERE ical_token_hash = ? AND disabled_at IS NULL');
+        $st->execute([hash('sha256', $token)]);
+        $user = $st->fetch() ?: null;
+    }
+    if (!$user) {
+        http_response_code(404);
+        exit('Lien d\'abonnement invalide ou désactivé.');
+    }
+    // Un mois en arrière, six mois en avant
+    $today = new DateTimeImmutable('today');
+    $occs = occurrences_between((int)$user['id'], $today->modify('-30 days'), $today->modify('+180 days'));
+    header('Content-Type: text/calendar; charset=utf-8');
+    header('Cache-Control: private, max-age=900');
+    echo build_ical($occs, app_name() . ' · ' . $user['name']);
+    exit;
+}
+
+$user = require_login();
 $ref = parse_date($_GET['date'] ?? null) ?? new DateTimeImmutable('today');
 $monday = monday_of($ref);
 $sunday = $monday->modify('+6 days');

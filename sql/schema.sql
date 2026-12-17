@@ -17,8 +17,10 @@ CREATE TABLE IF NOT EXISTS users (
   is_admin          TINYINT(1) NOT NULL DEFAULT 0,
   disabled_at       DATETIME NULL,
   last_login_at     DATETIME NULL,
+  ical_token_hash   CHAR(64) NULL,
   created_at        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY uq_users_email (email)
+  UNIQUE KEY uq_users_email (email),
+  UNIQUE KEY uq_users_ical (ical_token_hash)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS categories (
