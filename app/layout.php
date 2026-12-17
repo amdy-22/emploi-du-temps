@@ -13,6 +13,8 @@ function render_header(string $title, ?array $user = null, string $active = ''):
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <?php if (defined('BASE_HREF')): ?>  <base href="<?= e(BASE_HREF) ?>">
+  <?php endif; ?>
   <title><?= e($title) ?> · <?= e(app_name()) ?></title>
   <script>
     (function () {

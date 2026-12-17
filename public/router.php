@@ -28,6 +28,6 @@ if (is_file($file)) {
     require $file;
     return true;
 }
-http_response_code(404);
-echo 'Page introuvable';
+$_SERVER['SCRIPT_NAME'] = '/404.php';
+require __DIR__ . '/404.php';
 return true;

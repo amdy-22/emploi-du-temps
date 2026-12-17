@@ -265,6 +265,8 @@ legend { font-weight: 600; font-size: .9rem; padding: 0 .3rem; }
 .agenda-title { font-weight: 600; }
 .agenda-loc { color: var(--muted); font-size: .85rem; }
 .empty { text-align: center; }
+.not-found { max-width: 520px; margin: 3rem auto; }
+.not-found-code { font-size: 3.5rem; font-weight: 800; color: var(--primary); margin: 0; line-height: 1; }
 
 /* ==========================================================================
    Formulaire créneau
