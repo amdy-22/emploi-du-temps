@@ -1,5 +1,7 @@
 # Mon Emploi du Temps (v2)
 
+![Tests](https://github.com/amdy-22/emploi-du-temps/actions/workflows/tests.yml/badge.svg)
+
 Application web de gestion d'emploi du temps personnel en **PHP natif + MySQL**, sans framework.
 Toute personne qui a l'URL peut créer un compte. Chaque utilisateur ne voit que ses propres données.
 
@@ -27,6 +29,8 @@ Toute personne qui a l'URL peut créer un compte. Chaque utilisateur ne voit que
 - **Catégories colorées**, résumé des heures planifiées
 - **Impression / PDF** propre (A4 paysage, sur une page)
 - **Export iCal (.ics)** de la semaine, à importer dans Google Agenda, Outlook ou l'agenda du téléphone
+- **Copier la semaine** vers la suivante (créneaux ponctuels ; les séries se répètent déjà)
+- **Export CSV** de la vue Liste (avec les filtres), à ouvrir dans Excel
 - **Lien d'abonnement iCal** (Compte > Abonnement agenda) : Google Agenda, Outlook ou l'iPhone affichent l'emploi du temps et se mettent à jour tout seuls
 - **Raccourcis clavier** : ← → pour changer de période, T pour aujourd'hui, Ctrl+Entrée pour enregistrer un créneau
 - **Page 404** personnalisée
@@ -38,6 +42,7 @@ Toute personne qui a l'URL peut créer un compte. Chaque utilisateur ne voit que
 - **Import CSV / Excel (.xlsx)** avec aperçu et contrôle ligne par ligne avant validation, et un modèle à télécharger
 
 **Comptes et confort**
+- **Télécharger mes données** (Compte) : copie complète au format JSON
 - **Vérification de l'email** à l'inscription, **mot de passe oublié** par email (Brevo)
 - **Mode sombre** (automatique selon le téléphone ou l'ordinateur, ou au choix)
 - **PWA** : installable sur le téléphone comme une appli, avec consultation hors ligne des pages déjà ouvertes
@@ -115,6 +120,16 @@ Sur AlwaysData : *Avancé > Tâches planifiées*, type « Commande ». Un rappel
 
 ### Appli installable (PWA)
 Le service worker exige le **HTTPS** (ou `localhost`). Sur Android/Chrome : menu > « Installer l'application ». Sur iPhone/Safari : Partager > « Sur l'écran d'accueil ».
+
+## Tests
+
+Des tests automatisés vérifient les fonctions sensibles : répétitions et semaines A/B, créneaux de nuit, placement côte à côte, lecture des imports CSV/Excel, export iCal, fonctions de dates. Ils n'ont besoin ni de base de données ni de PHPUnit :
+
+```bash
+php tests/run.php
+```
+
+Sur GitHub, ils se lancent tout seuls à chaque push, sur PHP 8.1, 8.2 et 8.3 (onglet **Actions**, fichier `.github/workflows/tests.yml`).
 
 ## Import CSV / Excel
 
