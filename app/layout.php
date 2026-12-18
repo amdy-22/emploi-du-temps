@@ -67,7 +67,7 @@ function render_footer(): void
   </main>
   <footer class="site-footer">
     <div class="site-footer-inner">
-      <span>© <?= date('Y') ?> <?= e(app_name()) ?> · Licence MIT</span>
+      <span>&copy; <?= date('Y') ?> · <?= e(app_name()) ?>. Tous droits réservés.</span>
       <nav class="site-footer-links">
         <?php if (current_user()): ?>
           <a href="<?= url('week') ?>">Agenda</a>
