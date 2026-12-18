@@ -62,8 +62,28 @@ function render_header(string $title, ?array $user = null, string $active = ''):
 
 function render_footer(): void
 {
+    $source = (string)config('app.source_url', '');
     ?>
   </main>
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span>© <?= date('Y') ?> <?= e(app_name()) ?> · Licence MIT</span>
+      <nav class="site-footer-links">
+        <?php if (current_user()): ?>
+          <a href="<?= url('week') ?>">Agenda</a>
+          <a href="<?= url('tasks') ?>">Tâches</a>
+          <a href="<?= url('account') ?>">Compte</a>
+          <span class="kbd-hint-footer" title="Raccourcis clavier">← → semaine · T aujourd'hui</span>
+        <?php else: ?>
+          <a href="<?= url('login') ?>">Connexion</a>
+          <a href="<?= url('register') ?>">Créer un compte</a>
+        <?php endif; ?>
+        <?php if ($source !== ''): ?>
+          <a href="<?= e($source) ?>" target="_blank" rel="noopener">Code source</a>
+        <?php endif; ?>
+      </nav>
+    </div>
+  </footer>
   <div class="modal" id="scope-modal" hidden>
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="scope-title">
       <h2 id="scope-title">Créneau récurrent</h2>

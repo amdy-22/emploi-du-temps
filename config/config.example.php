@@ -15,6 +15,8 @@ return [
         // Adresse publique du site, SANS slash final. Sert aux liens envoyés par email
         // et à la tâche cron des rappels. Ex. : https://monedt.alwaysdata.net
         'url'      => 'http://localhost:8000',
+        // Lien « Code source » du pied de page (vide = pas de lien)
+        'source_url' => 'https://github.com/amdy-22/emploi-du-temps',
         // Mettre à false pour fermer les inscriptions publiques
         'registration_open' => true,
         // Exiger la confirmation de l'adresse email avant de pouvoir se connecter
