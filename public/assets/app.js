@@ -23,6 +23,20 @@
     });
   });
 
+  /* ---------- Menu ☰ (téléphone) ---------- */
+  var topbar = $('.topbar');
+  var menuBtn = $('.menu-toggle');
+  if (topbar && menuBtn) {
+    var setMenu = function (open) {
+      topbar.classList.toggle('is-open', open);
+      menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      menuBtn.setAttribute('aria-label', open ? 'Fermer le menu' : 'Ouvrir le menu');
+    };
+    menuBtn.addEventListener('click', function () { setMenu(!topbar.classList.contains('is-open')); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
+    document.addEventListener('click', function (e) { if (!topbar.contains(e.target)) setMenu(false); });
+  }
+
   /* ---------- Confirmation avant les actions destructrices ---------- */
   $$('form[data-confirm]').forEach(function (form) {
     form.addEventListener('submit', function (e) {

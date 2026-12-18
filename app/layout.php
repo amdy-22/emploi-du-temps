@@ -21,6 +21,7 @@ function render_header(string $title, ?array $user = null, string $active = ''):
       try { t = localStorage.getItem('theme'); } catch (e) {}
       if (!t) t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.classList.add('js');
     })();
   </script>
   <link rel="stylesheet" href="assets/style.css?v=2">
@@ -32,11 +33,18 @@ function render_header(string $title, ?array $user = null, string $active = ''):
 <body class="<?= $user ? 'is-app' : 'is-guest' ?>" data-csrf="<?= e(csrf_token()) ?>" data-ajax="<?= e(url('ajax')) ?>">
   <div class="offline-banner" hidden>Hors ligne : vous consultez la dernière version enregistrée.</div>
 <?php if ($user): ?>
+  <?php $overdue = overdue_task_count((int)$user['id']); ?>
   <header class="topbar">
     <a class="brand" href="<?= url('week') ?>"><span class="brand-dot"></span><?= e(app_name()) ?></a>
-    <nav class="nav">
+    <div class="topbar-actions">
+      <button type="button" class="link theme-toggle" title="Mode clair / sombre" aria-label="Changer de thème"></button>
+      <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="Ouvrir le menu">
+        <span></span><span></span><span></span>
+        <?php if ($overdue): ?><i class="menu-dot" title="<?= $overdue ?> tâche(s) en retard"></i><?php endif; ?>
+      </button>
+    </div>
+    <nav class="nav" id="main-nav">
       <a href="<?= url('week') ?>" class="<?= $agenda ? 'active' : '' ?>">Agenda</a>
-      <?php $overdue = overdue_task_count((int)$user['id']); ?>
       <a href="<?= url('tasks') ?>" class="<?= $active === 'tasks' ? 'active' : '' ?>">Tâches<?php if ($overdue): ?> <span class="badge badge-danger" title="<?= $overdue ?> tâche(s) en retard"><?= $overdue ?></span><?php endif; ?></a>
       <a href="<?= url('stats') ?>" class="<?= $active === 'stats' ? 'active' : '' ?>">Statistiques</a>
       <a href="<?= url('import') ?>" class="<?= $active === 'import' ? 'active' : '' ?>">Importer</a>
@@ -46,7 +54,7 @@ function render_header(string $title, ?array $user = null, string $active = ''):
         <a href="<?= url('admin') ?>" class="<?= $active === 'admin' ? 'active' : '' ?>">Admin</a>
       <?php endif; ?>
       <button type="button" class="link theme-toggle" title="Mode clair / sombre" aria-label="Changer de thème"></button>
-      <form method="post" action="<?= url('logout') ?>" class="inline">
+      <form method="post" action="<?= url('logout') ?>" class="inline nav-logout">
         <?= csrf_field() ?>
         <button type="submit" class="link">Déconnexion</button>
       </form>
@@ -67,7 +75,7 @@ function render_footer(): void
   </main>
   <footer class="site-footer">
     <div class="site-footer-inner">
-      <span>&copy; <?= date('Y') ?> · <?= e(app_name()) ?>. Tous droits réservés.</span>
+      <span>© <?= date('Y') ?> <?= e(app_name()) ?> · Licence MIT</span>
       <nav class="site-footer-links">
         <?php if (current_user()): ?>
           <a href="<?= url('week') ?>">Agenda</a>

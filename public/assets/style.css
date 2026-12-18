@@ -353,8 +353,7 @@ form.card.cat-form { max-width: 760px; }
 @media (max-width: 860px) {
   .desktop-only { display: none; }
   .mobile-only { display: block; }
-  .topbar { flex-direction: column; align-items: flex-start; position: static; }
-  .grid-head { top: 0; }
+  .grid-head { top: 56px; }
   .view-title { margin: .25rem 0 0; width: 100%; }
   .form-grid { grid-template-columns: 1fr; }
   .agenda-item { grid-template-columns: 1fr; }
@@ -432,3 +431,26 @@ body > main { flex: 1; width: 100%; }
   .kbd-hint-footer { display: none; }
 }
 @media print { .site-footer { display: none; } }
+
+/* Menu ☰ sur téléphone */
+.topbar-actions { display: none; }
+.menu-toggle { position: relative; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); cursor: pointer; padding: 0; }
+.menu-toggle span { position: absolute; left: 10px; right: 10px; height: 2px; border-radius: 2px; background: var(--text); transition: transform .2s, opacity .2s; }
+.menu-toggle span:nth-child(1) { top: 13px; }
+.menu-toggle span:nth-child(2) { top: 19px; }
+.menu-toggle span:nth-child(3) { top: 25px; }
+.topbar.is-open .menu-toggle span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+.topbar.is-open .menu-toggle span:nth-child(2) { opacity: 0; }
+.topbar.is-open .menu-toggle span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+.menu-dot { position: absolute; top: -4px; right: -4px; width: 11px; height: 11px; border-radius: 50%; background: var(--danger); border: 2px solid var(--card); }
+@media (max-width: 860px) {
+  .topbar { flex-wrap: wrap; gap: 0; padding: .55rem 1rem; min-height: 56px; }
+  .topbar-actions { display: flex; align-items: center; gap: .35rem; margin-left: auto; }
+  .nav { width: 100%; flex-direction: column; align-items: stretch; gap: 2px; margin-top: .55rem; padding-top: .5rem; border-top: 1px solid var(--line); }
+  .js .nav { display: none; }
+  .js .topbar.is-open .nav { display: flex; }
+  .nav a, .nav .link { padding: .75rem .8rem; font-size: 1rem; text-align: left; }
+  .nav .theme-toggle { display: none; }
+  .nav-logout { display: block; margin-top: .25rem; padding-top: .25rem; border-top: 1px solid var(--line-soft); }
+  .nav-logout .link { width: 100%; color: var(--danger); }
+}
