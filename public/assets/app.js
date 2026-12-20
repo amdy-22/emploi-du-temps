@@ -37,6 +37,40 @@
     document.addEventListener('click', function (e) { if (!topbar.contains(e.target)) setMenu(false); });
   }
 
+  /* ---------- Panneau « Plus » de la barre d'onglets (téléphone) ---------- */
+  var sheet = $('#plus');
+  if (sheet) {
+    var openSheet = function (open) { sheet.classList.toggle('open', open); };
+    $$('[data-sheet="plus"]').forEach(function (a) {
+      a.addEventListener('click', function (e) { e.preventDefault(); openSheet(true); });
+    });
+    $('.sheet-backdrop', sheet).addEventListener('click', function (e) { e.preventDefault(); openSheet(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') openSheet(false); });
+  }
+  // Le bouton texte « Mode clair / sombre » du panneau fait comme le bouton ☾ / ☀
+  $$('.theme-toggle-text').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('theme', next); } catch (err) {}
+    });
+  });
+
+  /* ---------- Mini-calendrier : glisser à gauche / à droite pour changer de mois ---------- */
+  var mcal = $('.mcal');
+  if (mcal) {
+    var sx = null, sy = null;
+    mcal.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    mcal.addEventListener('touchend', function (e) {
+      if (sx === null) return;
+      var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      sx = null;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        window.location.href = dx < 0 ? mcal.dataset.next : mcal.dataset.prev;
+      }
+    });
+  }
+
   /* ---------- Confirmation avant les actions destructrices ---------- */
   $$('form[data-confirm]').forEach(function (form) {
     form.addEventListener('submit', function (e) {

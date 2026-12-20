@@ -454,3 +454,63 @@ body > main { flex: 1; width: 100%; }
   .nav-logout { display: block; margin-top: .25rem; padding-top: .25rem; border-top: 1px solid var(--line-soft); }
   .nav-logout .link { width: 100%; color: var(--danger); }
 }
+
+/* ==========================================================================
+   Téléphone : barre d'onglets en bas (style application)
+   ========================================================================== */
+.tabbar, .sheet, .fab { display: none; }
+@media (max-width: 860px) {
+  body.has-tabbar .topbar, body.has-tabbar .site-footer { display: none; }
+  body.has-tabbar { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  body.has-tabbar .grid-head { top: 0; }
+  .tabbar {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    background: var(--card); border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tabbar a {
+    flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: .5rem 0 .45rem; font-size: .72rem; color: var(--muted); -webkit-tap-highlight-color: transparent;
+  }
+  .tabbar svg { width: 24px; height: 24px; }
+  .tabbar a.on { color: var(--primary); font-weight: 600; }
+  .tab-badge {
+    position: absolute; top: 3px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px;
+    border-radius: 9px; background: var(--danger); color: #fff; font-size: .68rem; line-height: 18px; text-align: center;
+  }
+  /* Panneau « Plus » qui monte du bas */
+  .sheet:target, .sheet.open { display: block; position: fixed; inset: 0; z-index: 60; }
+  .sheet-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, .45); }
+  .sheet-panel {
+    position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column;
+    background: var(--card); border-radius: 18px 18px 0 0; padding: .4rem 1rem calc(1rem + env(safe-area-inset-bottom));
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, .25); animation: sheet-up .2s ease-out;
+  }
+  .sheet-handle { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: .3rem auto .6rem; }
+  .sheet-panel a, .sheet-panel button {
+    display: block; width: 100%; text-align: left; padding: .9rem .5rem; font: inherit; font-size: 1.02rem;
+    color: var(--text); background: none; border: 0; border-bottom: 1px solid var(--line-soft); cursor: pointer;
+  }
+  .sheet-panel a.on { color: var(--primary); font-weight: 600; }
+  .sheet-panel form { margin: 0; }
+  .sheet-panel .sheet-logout { color: var(--danger); border-bottom: 0; }
+}
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@media print { .tabbar, .sheet { display: none !important; } }
+
+/* Téléphone : bouton + flottant pour créer un créneau */
+@media (max-width: 860px) {
+  .fab {
+    display: flex; align-items: center; justify-content: center; position: fixed; z-index: 39;
+    right: 18px; bottom: calc(78px + env(safe-area-inset-bottom)); width: 58px; height: 58px; border-radius: 50%;
+    background: var(--primary); color: #fff; box-shadow: 0 6px 18px rgba(79, 70, 229, .45);
+    -webkit-tap-highlight-color: transparent; transition: transform .12s;
+  }
+  .fab:active { transform: scale(.94); }
+  /* Le bouton + remplace « + Nouveau » des vues agenda */
+  body.has-tabbar .toolbar-right .btn-primary { display: none; }
+  .fab svg { width: 28px; height: 28px; }
+  :root[data-theme="dark"] .fab { color: #0f1117; box-shadow: 0 6px 18px rgba(0, 0, 0, .5); }
+}
+@media print { .fab { display: none !important; } }
+

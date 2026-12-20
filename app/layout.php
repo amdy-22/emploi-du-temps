@@ -7,12 +7,13 @@ function render_header(string $title, ?array $user = null, string $active = ''):
 {
     $flashes = take_flashes();
     $agenda = in_array($active, ['day', 'week', 'month', 'list'], true);
+    $GLOBALS['layout'] = ['active' => $active, 'agenda' => $agenda];
     ?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <?php if (defined('BASE_HREF')): ?>  <base href="<?= e(BASE_HREF) ?>">
 <?php endif; ?>  <title><?= e($title) ?> · <?= e(app_name()) ?></title>
   <script>
@@ -30,7 +31,7 @@ function render_header(string $title, ?array $user = null, string $active = ''):
   <link rel="icon" href="assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
 </head>
-<body class="<?= $user ? 'is-app' : 'is-guest' ?>" data-csrf="<?= e(csrf_token()) ?>" data-ajax="<?= e(url('ajax')) ?>">
+<body class="<?= $user ? 'is-app has-tabbar' : 'is-guest' ?>" data-csrf="<?= e(csrf_token()) ?>" data-ajax="<?= e(url('ajax')) ?>">
   <div class="offline-banner" hidden>Hors ligne : vous consultez la dernière version enregistrée.</div>
 <?php if ($user): ?>
   <?php $overdue = overdue_task_count((int)$user['id']); ?>
@@ -71,8 +72,10 @@ function render_header(string $title, ?array $user = null, string $active = ''):
 function render_footer(): void
 {
     $source = (string)config('app.source_url', '');
+    $user = current_user();
     ?>
   </main>
+<?php if ($user) render_tabbar($user); ?>
   <footer class="site-footer">
     <div class="site-footer-inner">
       <span>© <?= date('Y') ?> <?= e(app_name()) ?> · Licence MIT</span>
@@ -256,4 +259,56 @@ function render_summary(array $occs, DateTimeImmutable $from, DateTimeImmutable 
         echo '<span class="chip"><i style="background:' . e($t['color']) . '"></i>' . e($name) . ' · ' . fmt_duration($t['min']) . '</span>';
     }
     echo '</div>';
+}
+
+/** Icônes de la barre d'onglets (SVG en ligne, couleur du texte). */
+function tab_icon(string $name): string
+{
+    $paths = [
+        'agenda'  => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+        'tasks'   => '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
+        'stats'   => '<path d="M4 20V11M10 20V5M16 20v-6M2 20h20"/>',
+        'account' => '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
+        'more'    => '<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>',
+    ];
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        . $paths[$name] . '</svg>';
+}
+
+/** Barre d'onglets en bas de l'écran + panneau « Plus » (téléphone uniquement). */
+function render_tabbar(array $user): void
+{
+    $active = $GLOBALS['layout']['active'] ?? '';
+    $agenda = $GLOBALS['layout']['agenda'] ?? false;
+    $overdue = overdue_task_count((int)$user['id']);
+    $more = in_array($active, ['import', 'categories', 'admin'], true);
+    ?>
+  <?php if ($agenda): ?>
+    <?php $fabDate = parse_date($_GET['date'] ?? null)?->format('Y-m-d') ?? date('Y-m-d'); ?>
+    <a class="fab" href="<?= url('event') ?>?date=<?= e($fabDate) ?>" aria-label="Nouveau créneau"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+  <?php endif; ?>
+  <nav class="tabbar" aria-label="Navigation principale">
+    <a href="<?= url('week') ?>" class="<?= $agenda ? 'on' : '' ?>"><?= tab_icon('agenda') ?>Agenda</a>
+    <a href="<?= url('tasks') ?>" class="<?= $active === 'tasks' ? 'on' : '' ?>"><?= tab_icon('tasks') ?>Tâches<?php if ($overdue): ?><b class="tab-badge"><?= $overdue ?></b><?php endif; ?></a>
+    <a href="<?= url('stats') ?>" class="<?= $active === 'stats' ? 'on' : '' ?>"><?= tab_icon('stats') ?>Stats</a>
+    <a href="<?= url('account') ?>" class="<?= $active === 'account' ? 'on' : '' ?>"><?= tab_icon('account') ?>Compte</a>
+    <a href="#plus" class="<?= $more ? 'on' : '' ?>" data-sheet="plus"><?= tab_icon('more') ?>Plus</a>
+  </nav>
+  <div class="sheet" id="plus">
+    <a class="sheet-backdrop" href="#" aria-label="Fermer"></a>
+    <div class="sheet-panel" role="dialog" aria-label="Plus">
+      <span class="sheet-handle" aria-hidden="true"></span>
+      <a href="<?= url('import') ?>" class="<?= $active === 'import' ? 'on' : '' ?>">Importer un emploi du temps</a>
+      <a href="<?= url('categories') ?>" class="<?= $active === 'categories' ? 'on' : '' ?>">Catégories</a>
+      <?php if (!empty($user['is_admin'])): ?>
+        <a href="<?= url('admin') ?>" class="<?= $active === 'admin' ? 'on' : '' ?>">Administration</a>
+      <?php endif; ?>
+      <button type="button" class="sheet-theme theme-toggle-text">Mode clair / sombre</button>
+      <form method="post" action="<?= url('logout') ?>">
+        <?= csrf_field() ?>
+        <button type="submit" class="sheet-logout">Déconnexion</button>
+      </form>
+    </div>
+  </div>
+<?php
 }
