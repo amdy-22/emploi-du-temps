@@ -1,7 +1,9 @@
 /* Service worker : appli installable + consultation hors ligne des pages déjà visitées. */
-const STATIC = 'edt-static-v6';
-const PAGES = 'edt-pages-v6';
-const ASSETS = ['assets/style.css?v=3', 'assets/app.js?v=3', 'assets/icons/icon-192.png', 'offline.html'];
+const STATIC = 'edt-static-v7';
+const PAGES = 'edt-pages-v7';
+// Mis en cache sans numéro de version : les pages demandent assets/app.js?v=<date du fichier>,
+// retrouvé hors ligne grâce à ignoreSearch
+const ASSETS = ['assets/style.css', 'assets/app.js', 'assets/theme.js', 'assets/icons/icon-192.png', 'offline.html'];
 // Pages d'agenda consultables hors ligne (jamais les formulaires ni les pages de compte)
 const OFFLINE_PAGES = /\/(week|day|month|list|tasks)(\.php)?(\?|$)/;
 
@@ -39,7 +41,7 @@ self.addEventListener('fetch', (e) => {
           }
           return res;
         })
-        .catch(() => caches.match(req))
+        .catch(() => caches.match(req, { ignoreSearch: true }))
     );
     return;
   }

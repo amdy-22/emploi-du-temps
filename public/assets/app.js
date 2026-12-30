@@ -47,6 +47,11 @@
     $('.sheet-backdrop', sheet).addEventListener('click', function (e) { e.preventDefault(); openSheet(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') openSheet(false); });
   }
+  // Champs qui envoient leur formulaire dès qu'ils changent (sélecteur de date)
+  $$('[data-autosubmit]').forEach(function (el) {
+    el.addEventListener('change', function () { if (el.form) el.form.submit(); });
+  });
+
   // Le bouton texte « Mode clair / sombre » du panneau fait comme le bouton ☾ / ☀
   $$('.theme-toggle-text').forEach(function (btn) {
     btn.addEventListener('click', function () {

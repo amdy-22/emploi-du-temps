@@ -58,6 +58,13 @@ function app_url(string $path = ''): string
     return $base . '/' . ltrim($path, '/');
 }
 
+/** Adresse d'un fichier statique avec sa date de modification : le navigateur recharge le fichier dès qu'il change. */
+function asset(string $path): string
+{
+    $file = dirname(__DIR__) . '/public/' . $path;
+    return $path . '?v=' . (is_file($file) ? filemtime($file) : '0');
+}
+
 function is_post(): bool
 {
     return ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';

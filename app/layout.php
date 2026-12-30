@@ -16,16 +16,8 @@ function render_header(string $title, ?array $user = null, string $active = ''):
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <?php if (defined('BASE_HREF')): ?>  <base href="<?= e(BASE_HREF) ?>">
 <?php endif; ?>  <title><?= e($title) ?> · <?= e(app_name()) ?></title>
-  <script>
-    (function () {
-      var t = null;
-      try { t = localStorage.getItem('theme'); } catch (e) {}
-      if (!t) t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      document.documentElement.setAttribute('data-theme', t);
-      document.documentElement.classList.add('js');
-    })();
-  </script>
-  <link rel="stylesheet" href="assets/style.css?v=3">
+  <script src="<?= e(asset('assets/theme.js')) ?>"></script>
+  <link rel="stylesheet" href="<?= e(asset('assets/style.css')) ?>">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#4f46e5">
   <link rel="icon" href="assets/icons/icon-192.png">
@@ -117,7 +109,7 @@ function render_footer(): void
     </div>
   </div>
   <div class="toast" id="toast" hidden></div>
-  <script src="assets/app.js?v=3"></script>
+  <script src="<?= e(asset('assets/app.js')) ?>"></script>
 </body>
 </html>
 <?php

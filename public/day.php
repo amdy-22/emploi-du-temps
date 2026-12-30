@@ -30,7 +30,7 @@ render_header(date_fr($day), $user, 'day');
   <div class="toolbar-right">
     <?= view_switch('day', $day) ?>
     <form method="get" class="inline">
-      <input type="date" name="date" value="<?= e($k) ?>" onchange="this.form.submit()" aria-label="Aller à la date">
+      <input type="date" name="date" value="<?= e($k) ?>" data-autosubmit aria-label="Aller à la date">
     </form>
     <button type="button" class="btn" data-print>Imprimer / PDF</button>
     <a class="btn btn-primary" href="<?= url('event') ?>?date=<?= e($k) ?>">+ Nouveau</a>

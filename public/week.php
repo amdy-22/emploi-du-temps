@@ -31,7 +31,7 @@ render_header('Semaine', $user, 'week');
   <div class="toolbar-right">
     <?= view_switch('week', $ref) ?>
     <form method="get" class="inline">
-      <input type="date" name="date" value="<?= e($ref->format('Y-m-d')) ?>" onchange="this.form.submit()" aria-label="Aller à la date">
+      <input type="date" name="date" value="<?= e($ref->format('Y-m-d')) ?>" data-autosubmit aria-label="Aller à la date">
     </form>
     <button type="button" class="btn" data-print>Imprimer / PDF</button>
     <a class="btn" href="<?= url('ics') ?>?date=<?= e($monday->format('Y-m-d')) ?>" title="Fichier à importer dans Google Agenda, Outlook ou l'agenda du téléphone">Exporter (.ics)</a>
