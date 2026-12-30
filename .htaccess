@@ -3,5 +3,8 @@
 Options -Indexes
 RewriteEngine On
 RewriteRule ^(app|config|sql|cron|storage|tests)(/|$) - [F,L]
-RewriteCond %{REQUEST_URI} ^(.*?)/?$
-RewriteRule ^$ %1/public/ [R=302,L]
+# Toute adresse hors de public/ est redirigée vers public/, en gardant le reste du chemin
+# et la requête (ex. un lien d'email /planning/verify?token=... -> /planning/public/verify?token=...)
+RewriteCond $1 !^public(/|$)
+RewriteCond %{REQUEST_URI}::$1 ^(.*)/(.*)::\2$
+RewriteRule ^(.*)$ %1/public/$1 [R=302,L]
