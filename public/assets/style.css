@@ -5,7 +5,7 @@
   --bg: #f5f6fa;
   --card: #ffffff;
   --text: #1f2937;
-  --muted: #6b7280;
+  --muted: #5f6672;
   --line: #e5e7eb;
   --line-soft: #f0f1f5;
   --hover: #eceef5;
@@ -13,9 +13,9 @@
   --primary: #4f46e5;
   --primary-dark: #4338ca;
   --primary-soft: #eef2ff;
-  --danger: #dc2626;
-  --warn: #b45309;
-  --ok: #15803d;
+  --danger: #b91c1c;
+  --warn: #92400e;
+  --ok: #166534;
   --today: #eef2ff;
   --radius: 10px;
   --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
@@ -160,6 +160,7 @@ legend { font-weight: 600; font-size: .9rem; padding: 0 .3rem; }
 .auth-card .field-error { margin: -.5rem 0 0; }
 .auth-card p.right { margin: -.4rem 0 0; }
 .auth-switch { text-align: center; margin: 1.25rem 0 0; color: var(--muted); }
+.auth-switch a, .muted a, p > a:not(.btn) { text-decoration: underline; text-underline-offset: 2px; }
 
 /* ==========================================================================
    Barre d'outils des vues
@@ -241,6 +242,8 @@ legend { font-weight: 600; font-size: .9rem; padding: 0 .3rem; }
 .month-cell-head { display: flex; justify-content: space-between; align-items: center; }
 .month-day { font-weight: 600; color: var(--text); padding: 0 .3rem; border-radius: 6px; }
 .month-cell.is-today .month-day { background: var(--primary); color: #fff; }
+/* Thème sombre : le violet clair demande un chiffre foncé pour rester lisible */
+:root[data-theme="dark"] .day-head.is-today strong, :root[data-theme="dark"] .month-cell.is-today .month-day { color: #0f1117; }
 .month-add { opacity: 0; color: var(--primary); font-weight: 700; padding: 0 .3rem; }
 .month-cell:hover .month-add { opacity: 1; }
 .month-ev { display: flex; align-items: center; gap: .3rem; font-size: .76rem; color: var(--text); padding: 1px 3px; border-radius: 4px; white-space: nowrap; overflow: hidden; }
@@ -424,7 +427,7 @@ body > main { flex: 1; width: 100%; }
 .site-footer-links { display: flex; gap: .3rem 1.1rem; flex-wrap: wrap; align-items: center; }
 .site-footer a { color: var(--muted); }
 .site-footer a:hover { color: var(--primary); }
-.kbd-hint-footer { opacity: .75; }
+.kbd-hint-footer { color: var(--muted); }
 @media (max-width: 860px) {
   .site-footer-inner { flex-direction: column; text-align: center; }
   .site-footer-links { justify-content: center; }
@@ -588,3 +591,6 @@ body > main { flex: 1; width: 100%; }
   .confirm-actions .btn { width: 100%; padding: .8rem; }
 }
 
+
+/* Texte lu par les lecteurs d'écran, invisible à l'écran */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

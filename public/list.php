@@ -68,13 +68,13 @@ render_header('Liste', $user, 'list');
 <form method="get" class="filters">
   <input type="hidden" name="from" value="<?= e($from->format('Y-m-d')) ?>">
   <input type="search" name="q" value="<?= e($q) ?>" placeholder="Rechercher...">
-  <select name="cat">
+  <select name="cat" aria-label="Catégorie">
     <option value="0">Toutes catégories</option>
     <?php foreach ($categories as $c): ?>
       <option value="<?= (int)$c['id'] ?>" <?= $catFilter === (int)$c['id'] ? 'selected' : '' ?>><?= e($c['name']) ?></option>
     <?php endforeach; ?>
   </select>
-  <select name="days">
+  <select name="days" aria-label="Nombre de jours">
     <?php foreach ([7, 14, 30] as $n): ?>
       <option value="<?= $n ?>" <?= $span === $n ? 'selected' : '' ?>><?= $n ?> jours</option>
     <?php endforeach; ?>

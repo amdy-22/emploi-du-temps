@@ -222,7 +222,7 @@ render_header('Compte', $user, 'account');
   <?php endif; ?>
   <?php if ($apiTokens): ?>
     <table class="table">
-      <thead><tr><th>Nom</th><th>Créée le</th><th>Dernière utilisation</th><th></th></tr></thead>
+      <thead><tr><th>Nom</th><th>Créée le</th><th>Dernière utilisation</th><th><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>
       <?php foreach ($apiTokens as $t): ?>
         <tr>

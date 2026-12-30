@@ -36,7 +36,7 @@ function render_header(string $title, ?array $user = null, string $active = ''):
         <?php if ($overdue): ?><i class="menu-dot" title="<?= $overdue ?> tâche(s) en retard"></i><?php endif; ?>
       </button>
     </div>
-    <nav class="nav" id="main-nav">
+    <nav class="nav" id="main-nav" aria-label="Menu principal">
       <a href="<?= url('week') ?>" class="<?= $agenda ? 'active' : '' ?>">Agenda</a>
       <a href="<?= url('tasks') ?>" class="<?= $active === 'tasks' ? 'active' : '' ?>">Tâches<?php if ($overdue): ?> <span class="badge badge-danger" title="<?= $overdue ?> tâche(s) en retard"><?= $overdue ?></span><?php endif; ?></a>
       <a href="<?= url('stats') ?>" class="<?= $active === 'stats' ? 'active' : '' ?>">Statistiques</a>
@@ -66,12 +66,16 @@ function render_footer(): void
     $source = (string)config('app.source_url', '');
     $user = current_user();
     ?>
+<?php if ($user && !empty($GLOBALS['layout']['agenda'])): ?>
+<?php $fabDate = parse_date($_GET['date'] ?? null)?->format('Y-m-d') ?? date('Y-m-d'); ?>
+    <a class="fab" href="<?= url('event') ?>?date=<?= e($fabDate) ?>" aria-label="Nouveau créneau"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+<?php endif; ?>
   </main>
 <?php if ($user) render_tabbar($user); ?>
   <footer class="site-footer">
     <div class="site-footer-inner">
       <span>© <?= date('Y') ?> <?= e(app_name()) ?> · Licence MIT</span>
-      <nav class="site-footer-links">
+      <nav class="site-footer-links" aria-label="Liens du pied de page">
         <?php if (current_user()): ?>
           <a href="<?= url('week') ?>">Agenda</a>
           <a href="<?= url('tasks') ?>">Tâches</a>
@@ -125,12 +129,13 @@ function view_switch(string $active, DateTimeImmutable $date): string
 {
     $d = e($date->format('Y-m-d'));
     $tabs = ['day' => 'Jour', 'week' => 'Semaine', 'month' => 'Mois', 'list' => 'Liste'];
-    $html = '<div class="segmented" role="tablist">';
+    $html = '<nav class="segmented" aria-label="Affichage">';
     foreach ($tabs as $k => $label) {
         $param = $k === 'list' ? 'from' : 'date';
-        $html .= '<a href="' . url($k) . '?' . $param . '=' . $d . '" class="' . ($k === $active ? 'on' : '') . '">' . $label . '</a>';
+        $html .= '<a href="' . url($k) . '?' . $param . '=' . $d . '"'
+            . ($k === $active ? ' class="on" aria-current="page"' : '') . '>' . $label . '</a>';
     }
-    return $html . '</div>';
+    return $html . '</nav>';
 }
 
 /** Plage horaire à afficher : préférences de l'utilisateur, élargie si un créneau déborde. */
@@ -285,11 +290,7 @@ function render_tabbar(array $user): void
     $overdue = overdue_task_count((int)$user['id']);
     $more = in_array($active, ['import', 'categories', 'admin'], true);
     ?>
-  <?php if ($agenda): ?>
-    <?php $fabDate = parse_date($_GET['date'] ?? null)?->format('Y-m-d') ?? date('Y-m-d'); ?>
-    <a class="fab" href="<?= url('event') ?>?date=<?= e($fabDate) ?>" aria-label="Nouveau créneau"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
-  <?php endif; ?>
-  <nav class="tabbar" aria-label="Navigation principale">
+  <nav class="tabbar" aria-label="Onglets">
     <a href="<?= url('agenda') ?>" class="<?= $agenda ? 'on' : '' ?>"><?= tab_icon('agenda') ?>Agenda</a>
     <a href="<?= url('tasks') ?>" class="<?= $active === 'tasks' ? 'on' : '' ?>"><?= tab_icon('tasks') ?>Tâches<?php if ($overdue): ?><b class="tab-badge"><?= $overdue ?></b><?php endif; ?></a>
     <a href="<?= url('stats') ?>" class="<?= $active === 'stats' ? 'on' : '' ?>"><?= tab_icon('stats') ?>Stats</a>

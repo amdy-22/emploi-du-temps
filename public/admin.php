@@ -114,7 +114,7 @@ render_header('Administration', $user, 'admin');
 
 <div class="card table-wrap">
   <table class="table">
-    <thead><tr><th>Utilisateur</th><th>Inscrit</th><th>Dernière connexion</th><th>Créneaux</th><th>Statut</th><th></th></tr></thead>
+    <thead><tr><th>Utilisateur</th><th>Inscrit</th><th>Dernière connexion</th><th>Créneaux</th><th>Statut</th><th><span class="sr-only">Actions</span></th></tr></thead>
     <tbody>
     <?php foreach ($users as $u): ?>
       <tr class="<?= $u['disabled_at'] ? 'is-disabled' : '' ?>">
