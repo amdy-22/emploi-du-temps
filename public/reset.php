@@ -9,8 +9,8 @@ if ($token && is_post()) {
     csrf_check();
     $pass = (string)($_POST['password'] ?? '');
     $conf = (string)($_POST['password_confirm'] ?? '');
-    if (strlen($pass) < 8) {
-        $error = 'Le mot de passe doit contenir au moins 8 caractères.';
+    if ($p = password_problem($pass)) {
+        $error = $p;
     } elseif ($pass !== $conf) {
         $error = 'Les mots de passe ne correspondent pas.';
     } else {
@@ -46,7 +46,7 @@ render_header('Nouveau mot de passe');
       <input type="password" name="password" required minlength="8" autofocus autocomplete="new-password">
     </label>
     <label>Confirmer
-      <input type="password" name="password_confirm" required minlength="8" autocomplete="new-password">
+      <input type="password" name="password_confirm" required minlength="8" maxlength="72" autocomplete="new-password">
     </label>
     <button type="submit" class="btn btn-primary btn-block">Enregistrer</button>
   </form>

@@ -102,6 +102,23 @@ function verification_required(): bool
     return (bool)config('app.require_email_verification', true);
 }
 
+/* ---------- Mots de passe ---------- */
+
+const PASSWORD_MIN = 8;
+const PASSWORD_MAX_BYTES = 72;   // bcrypt ignore tout ce qui dépasse 72 octets
+
+/** Message d'erreur si le mot de passe ne convient pas, null sinon. */
+function password_problem(mixed $pass): ?string
+{
+    if (!is_string($pass) || mb_strlen($pass) < PASSWORD_MIN) {
+        return 'Le mot de passe doit contenir au moins ' . PASSWORD_MIN . ' caractères.';
+    }
+    if (strlen($pass) > PASSWORD_MAX_BYTES) {
+        return 'Le mot de passe est trop long (' . PASSWORD_MAX_BYTES . ' caractères maximum, moins avec des accents).';
+    }
+    return null;
+}
+
 /* ---------- Anti force brute ---------- */
 
 function too_many_attempts(string $email): bool

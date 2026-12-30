@@ -17,7 +17,7 @@ if ($open && is_post()) {
 
     if ($name === '' || mb_strlen($name) > 100) $errors['name'] = 'Indiquez votre nom (100 caractères max).';
     if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 190) $errors['email'] = 'Adresse email invalide.';
-    if (!is_string($pass) || strlen($pass) < 8) $errors['password'] = 'Le mot de passe doit contenir au moins 8 caractères.';
+    if ($p = password_problem($pass)) $errors['password'] = $p;
     elseif ($pass !== $pass2) $errors['password_confirm'] = 'Les mots de passe ne correspondent pas.';
 
     if (!$errors && !email_allowed($email)) {
@@ -84,11 +84,11 @@ render_header('Créer un compte');
     </label>
     <?= field_error($errors, 'email') ?>
     <label>Mot de passe
-      <input type="password" name="password" required minlength="8" autocomplete="new-password">
+      <input type="password" name="password" required minlength="8" maxlength="72" autocomplete="new-password">
     </label>
     <?= field_error($errors, 'password') ?>
     <label>Confirmer le mot de passe
-      <input type="password" name="password_confirm" required minlength="8" autocomplete="new-password">
+      <input type="password" name="password_confirm" required minlength="8" maxlength="72" autocomplete="new-password">
     </label>
     <?= field_error($errors, 'password_confirm') ?>
     <button type="submit" class="btn btn-primary btn-block">Créer mon compte</button>

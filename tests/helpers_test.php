@@ -63,3 +63,19 @@ test('url ajoute .php seulement sans réécriture d\'URL', function () {
     eq('week?date=2026-12-14', url('week?date=2026-12-14'));
     unset($_SERVER['CLEAN_URLS']);
 });
+
+test('text_on garde un contraste WCAG d\'au moins 4,5 sur les couleurs par défaut', function () {
+    foreach (['#4f46e5', '#0891b2', '#d97706', '#16a34a', '#db2777', '#64748b', '#facc15', '#7c3aed', '#dc2626', '#0d9488'] as $c) {
+        eq(true, contrast_ratio($c, text_on($c)) >= 4.5, "contraste insuffisant sur $c");
+    }
+    eq(21.0, round(contrast_ratio('#000000', '#ffffff'), 1));
+});
+
+test('password_problem : 8 caractères minimum, 72 octets maximum', function () {
+    eq(true, password_problem('court') !== null);
+    eq(null, password_problem('secret123'));
+    eq(null, password_problem(str_repeat('a', 72)));
+    eq(true, password_problem(str_repeat('a', 73)) !== null);
+    eq(true, password_problem(str_repeat('é', 37)) !== null, '37 « é » = 74 octets');
+    eq(true, password_problem(['tableau']) !== null);
+});

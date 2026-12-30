@@ -39,8 +39,8 @@ if (is_post()) {
         $conf = (string)($_POST['new_password_confirm'] ?? '');
         if (!verify_current_password($uid, $cur)) {
             flash('error', 'Mot de passe actuel incorrect.');
-        } elseif (strlen($new) < 8) {
-            flash('error', 'Le nouveau mot de passe doit contenir au moins 8 caractères.');
+        } elseif ($p = password_problem($new)) {
+            flash('error', $p);
         } elseif ($new !== $conf) {
             flash('error', 'Les nouveaux mots de passe ne correspondent pas.');
         } else {
@@ -144,10 +144,10 @@ render_header('Compte', $user, 'account');
     <input type="password" name="current_password" required autocomplete="current-password">
   </label>
   <label>Nouveau mot de passe
-    <input type="password" name="new_password" required minlength="8" autocomplete="new-password">
+    <input type="password" name="new_password" required minlength="8" maxlength="72" autocomplete="new-password">
   </label>
   <label>Confirmer
-    <input type="password" name="new_password_confirm" required minlength="8" autocomplete="new-password">
+    <input type="password" name="new_password_confirm" required minlength="8" maxlength="72" autocomplete="new-password">
   </label>
   <div class="span-2 actions">
     <button type="submit" name="action" value="password" class="btn btn-primary">Modifier</button>
