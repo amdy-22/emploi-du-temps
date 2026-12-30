@@ -16,6 +16,7 @@ require __DIR__ . '/../app/helpers.php';
 require __DIR__ . '/../app/events.php';
 require __DIR__ . '/../app/importer.php';
 require __DIR__ . '/../app/ical.php';
+require __DIR__ . '/../app/webpush.php';
 
 $GLOBALS['results'] = ['ok' => 0, 'fail' => 0];
 
