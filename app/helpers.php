@@ -216,12 +216,28 @@ function valid_color(string $c): bool
 }
 
 /** Couleur de texte lisible (noir ou blanc) selon la couleur de fond. */
+/** Luminance relative d'une couleur #rrggbb (définition WCAG 2). */
+function relative_luminance(string $hex): float
+{
+    if (!preg_match('/^#[0-9a-f]{6}$/i', $hex)) $hex = '#64748b';
+    $c = array_map(function (int $i) use ($hex): float {
+        $v = hexdec(substr($hex, 1 + 2 * $i, 2)) / 255;
+        return $v <= 0.03928 ? $v / 12.92 : (($v + 0.055) / 1.055) ** 2.4;
+    }, [0, 1, 2]);
+    return 0.2126 * $c[0] + 0.7152 * $c[1] + 0.0722 * $c[2];
+}
+
+/** Rapport de contraste WCAG entre deux couleurs (de 1 à 21 ; 4,5 minimum pour du texte). */
+function contrast_ratio(string $a, string $b): float
+{
+    [$hi, $lo] = [max(relative_luminance($a), relative_luminance($b)), min(relative_luminance($a), relative_luminance($b))];
+    return ($hi + 0.05) / ($lo + 0.05);
+}
+
+/** Couleur du texte posé sur un fond : blanc ou presque noir, celle qui contraste le plus. */
 function text_on(string $hex): string
 {
-    $r = hexdec(substr($hex, 1, 2));
-    $g = hexdec(substr($hex, 3, 2));
-    $b = hexdec(substr($hex, 5, 2));
-    return (0.299 * $r + 0.587 * $g + 0.114 * $b) > 150 ? '#111827' : '#ffffff';
+    return contrast_ratio($hex, '#ffffff') >= contrast_ratio($hex, '#111827') ? '#ffffff' : '#111827';
 }
 
 function client_ip(): string

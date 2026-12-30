@@ -213,10 +213,10 @@ legend { font-weight: 600; font-size: .9rem; padding: 0 .3rem; }
 .event.dragging { opacity: .85; z-index: 20; cursor: grabbing; box-shadow: 0 8px 20px rgba(0, 0, 0, .3); transition: none; }
 .event.cont-before { border-top-left-radius: 0; border-top-right-radius: 0; border-top: 2px dashed rgba(255, 255, 255, .7); }
 .event.cont-after { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: 2px dashed rgba(255, 255, 255, .7); }
-.ev-time { opacity: .9; font-size: .72rem; }
+.ev-time { font-size: .72rem; }
 .ev-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
-.ev-loc { opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ev-tasks { font-weight: 600; font-size: .72rem; opacity: .95; }
+.ev-loc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ev-tasks { font-weight: 600; font-size: .72rem; }
 .event.is-short { flex-direction: row; gap: .35rem; align-items: center; white-space: nowrap; }
 .ev-resize { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; cursor: ns-resize; }
 .ev-resize::after { content: ""; position: absolute; left: 50%; bottom: 2px; width: 18px; margin-left: -9px; height: 2px; border-radius: 2px; background: currentColor; opacity: 0; }
