@@ -71,10 +71,43 @@
     });
   }
 
-  /* ---------- Confirmation avant les actions destructrices ---------- */
+  /* ---------- Confirmation avant les actions destructrices (fenêtre de l'application) ---------- */
+  var confirmModal = $('#confirm-modal');
+  function askConfirm(message, label, danger) {
+    return new Promise(function (resolve) {
+      var yes = $('[data-confirm-yes]', confirmModal);
+      var no = $('[data-confirm-no]', confirmModal);
+      $('#confirm-text', confirmModal).textContent = message;
+      yes.textContent = label || 'Confirmer';
+      yes.className = 'btn ' + (danger ? 'btn-danger-solid' : 'btn-primary');
+      confirmModal.hidden = false;
+      no.focus();
+      var done = function (ok) {
+        confirmModal.hidden = true;
+        yes.onclick = no.onclick = confirmModal.onclick = null;
+        document.removeEventListener('keydown', onKey);
+        resolve(ok);
+      };
+      var onKey = function (e) { if (e.key === 'Escape') done(false); };
+      document.addEventListener('keydown', onKey);
+      yes.onclick = function () { done(true); };
+      no.onclick = function () { done(false); };
+      confirmModal.onclick = function (e) { if (e.target === confirmModal) done(false); };
+    });
+  }
   $$('form[data-confirm]').forEach(function (form) {
     form.addEventListener('submit', function (e) {
-      if (!window.confirm(form.dataset.confirm)) e.preventDefault();
+      if (form.dataset.confirmed === '1') { form.dataset.confirmed = ''; return; }
+      if (!confirmModal) return;                       // sans la fenêtre : envoi direct
+      e.preventDefault();
+      var submitter = e.submitter || $('button[type="submit"], button:not([type])', form);
+      var label = submitter ? submitter.textContent.trim() : '';
+      var danger = !!(submitter && submitter.classList.contains('btn-danger'));
+      askConfirm(form.dataset.confirm, label, danger).then(function (ok) {
+        if (!ok) return;
+        form.dataset.confirmed = '1';
+        if (form.requestSubmit) form.requestSubmit(submitter || undefined); else form.submit();
+      });
     });
   });
 

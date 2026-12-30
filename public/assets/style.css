@@ -551,3 +551,40 @@ body > main { flex: 1; width: 100%; }
 .m-ev-body small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .m-ev-icon { color: var(--muted); font-weight: 400; }
 
+/* Mini-calendrier du mois */
+.mcal { display: grid; grid-template-columns: repeat(7, 1fr); margin: 0 0 1.1rem; padding-bottom: .4rem; border-bottom: 1px solid var(--line); touch-action: pan-y; }
+.mcal-dow { text-align: center; font-size: .75rem; font-weight: 600; color: var(--muted); padding: .2rem 0 .5rem; }
+.mcal-day {
+  position: relative; height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: var(--text); font-weight: 600; font-size: 1.02rem; -webkit-tap-highlight-color: transparent;
+}
+.mcal-day span { width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
+.mcal-day small { position: absolute; top: 2px; font-size: .68rem; color: var(--muted); font-weight: 600; }
+.mcal-day.is-out { background: var(--line-soft); color: var(--muted); }
+.mcal-day.is-sel span { box-shadow: inset 0 0 0 2px var(--primary); color: var(--primary); }
+.mcal-day.is-today span { background: var(--primary); color: #fff; box-shadow: none; }
+:root[data-theme="dark"] .mcal-day.is-today span { color: #0f1117; }
+.mcal-day i { position: absolute; bottom: 4px; width: 5px; height: 5px; border-radius: 50%; background: var(--primary); }
+.mcal-day:hover span { background: var(--hover); }
+.mcal-day.is-today:hover span { background: var(--primary-dark); }
+@media (max-width: 860px) {
+  /* Le calendrier occupe toute la largeur de l'écran, comme dans une appli */
+  .m-agenda .mcal { margin-left: -1.25rem; margin-right: -1.25rem; }
+}
+
+/* Fenêtre de confirmation de l'application */
+.confirm-box { max-width: 400px; animation: confirm-in .15s ease-out; }
+.confirm-box h2 { font-size: 1.15rem; margin-bottom: .5rem; }
+.confirm-box p { margin: 0 0 1.25rem; color: var(--muted); line-height: 1.5; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: .5rem; flex-wrap: wrap; }
+.btn-danger-solid { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn-danger-solid:hover { filter: brightness(.92); }
+:root[data-theme="dark"] .btn-danger-solid { color: #0f1117; }
+@keyframes confirm-in { from { transform: scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (max-width: 860px) {
+  .modal:has(.confirm-box) { align-items: flex-end; padding: 0; }
+  .confirm-box { max-width: none; border-radius: 18px 18px 0 0; padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
+  .confirm-actions { flex-direction: column-reverse; }
+  .confirm-actions .btn { width: 100%; padding: .8rem; }
+}
+

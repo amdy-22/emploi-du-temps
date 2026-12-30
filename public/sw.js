@@ -1,7 +1,7 @@
 /* Service worker : appli installable + consultation hors ligne des pages déjà visitées. */
-const STATIC = 'edt-static-v4';
-const PAGES = 'edt-pages-v4';
-const ASSETS = ['assets/style.css?v=2', 'assets/app.js?v=2', 'assets/icons/icon-192.png', 'offline.html'];
+const STATIC = 'edt-static-v5';
+const PAGES = 'edt-pages-v5';
+const ASSETS = ['assets/style.css?v=3', 'assets/app.js?v=3', 'assets/icons/icon-192.png', 'offline.html'];
 // Pages d'agenda consultables hors ligne (jamais les formulaires ni les pages de compte)
 const OFFLINE_PAGES = /\/(week|day|month|list|tasks)(\.php)?(\?|$)/;
 

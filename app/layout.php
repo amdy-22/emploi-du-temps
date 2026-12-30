@@ -25,7 +25,7 @@ function render_header(string $title, ?array $user = null, string $active = ''):
       document.documentElement.classList.add('js');
     })();
   </script>
-  <link rel="stylesheet" href="assets/style.css?v=2">
+  <link rel="stylesheet" href="assets/style.css?v=3">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#4f46e5">
   <link rel="icon" href="assets/icons/icon-192.png">
@@ -106,8 +106,18 @@ function render_footer(): void
       </div>
     </div>
   </div>
+  <div class="modal" id="confirm-modal" hidden>
+    <div class="modal-box confirm-box" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+      <h2 id="confirm-title">Confirmation</h2>
+      <p id="confirm-text"></p>
+      <div class="confirm-actions">
+        <button type="button" class="btn" data-confirm-no>Annuler</button>
+        <button type="button" class="btn btn-primary" data-confirm-yes>Confirmer</button>
+      </div>
+    </div>
+  </div>
   <div class="toast" id="toast" hidden></div>
-  <script src="assets/app.js?v=2"></script>
+  <script src="assets/app.js?v=3"></script>
 </body>
 </html>
 <?php
