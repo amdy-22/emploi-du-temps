@@ -87,6 +87,10 @@ try {
     $logs24 = 0;
 }
 
+// Base en retard sur le code (migration oubliée après une mise à jour)
+$dbVersion = schema_current_version();
+$codeVersion = schema_target_version();
+
 $fmt = fn(?string $dt) => $dt ? date_short(new DateTimeImmutable($dt)) . ' ' . substr($dt, 0, 4) : '–';
 
 render_header('Administration', $user, 'admin');
@@ -96,6 +100,12 @@ render_header('Administration', $user, 'admin');
   <p class="muted">Vue d'ensemble des comptes. Le contenu des emplois du temps reste privé.</p>
 </div>
 
+<?php if ($dbVersion < $codeVersion): ?>
+<div class="flash flash-error" role="alert">
+  <strong>Base de données à mettre à jour</strong> (version <?= $dbVersion ?>, le code attend la version <?= $codeVersion ?>).
+  Lancez <code>php cron/migrate.php</code> sur le serveur.
+</div>
+<?php endif; ?>
 <div class="flash <?= $cronLate ? 'flash-error' : 'flash-success' ?> cron-status" role="status">
   <?php if (!$cron): ?>
     <strong>Rappels : le cron n'est jamais passé.</strong> Aucun rappel ne part. Créez la tâche planifiée

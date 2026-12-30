@@ -46,6 +46,7 @@ require __DIR__ . '/auth.php';
 require __DIR__ . '/events.php';
 require __DIR__ . '/tasks.php';
 require __DIR__ . '/webpush.php';
+require __DIR__ . '/migrations.php';
 require __DIR__ . '/layout.php';
 
 // Aligne le fuseau de MySQL sur celui de PHP (NOW(), expirations des jetons...)

@@ -185,3 +185,12 @@ CREATE TABLE IF NOT EXISTS app_log (
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   KEY idx_log_date (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Suivi des migrations (php cron/migrate.php)
+CREATE TABLE IF NOT EXISTS schema_version (
+  version    INT UNSIGNED PRIMARY KEY,
+  applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Version du schéma ci-dessus : à augmenter avec chaque nouveau sql/migration_vN.sql
+INSERT IGNORE INTO schema_version (version) VALUES (6);

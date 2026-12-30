@@ -79,3 +79,11 @@ test('password_problem : 8 caractères minimum, 72 octets maximum', function () 
     eq(true, password_problem(str_repeat('é', 37)) !== null, '37 « é » = 74 octets');
     eq(true, password_problem(['tableau']) !== null);
 });
+
+test('sql_statements découpe un fichier de migration', function () {
+    $sql = "-- commentaire ; avec point-virgule\nALTER TABLE a ADD b INT;\n\nCREATE TABLE c (\n  id INT -- fin\n);\nUPDATE d SET e = 'x;y' WHERE 1;";
+    $s = sql_statements($sql);
+    eq(3, count($s));
+    eq('ALTER TABLE a ADD b INT', $s[0]);
+    eq(true, str_starts_with($s[1], 'CREATE TABLE c ('));
+});
