@@ -63,3 +63,33 @@ test('CSV : séparateur virgule et BOM UTF-8', function () {
     eq('Titre', $rows[0][0]);
     eq('Cours, TP', $rows[1][0]);
 });
+
+/** Petit .xlsx de test : une feuille dont on donne le contenu de <sheetData>. */
+function make_xlsx(string $sheetData): string
+{
+    $path = tempnam(sys_get_temp_dir(), 'xlsx');
+    $zip = new ZipArchive();
+    $zip->open($path, ZipArchive::OVERWRITE);
+    $zip->addFromString('xl/worksheets/sheet1.xml', '<worksheet><sheetData>' . $sheetData . '</sheetData></worksheet>');
+    $zip->close();
+    return $path;
+}
+
+test('xlsx : colonnes lointaines (XFD) ignorées', function () {
+    if (!class_exists('ZipArchive')) return;
+    $f = make_xlsx('<row r="1"><c r="A1" t="inlineStr"><is><t>Titre</t></is></c><c r="XFD1" t="inlineStr"><is><t>x</t></is></c></row>');
+    $rows = import_read_xlsx($f);
+    unlink($f);
+    eq(1, count($rows[0]), 'une seule colonne lue');
+    eq('Titre', $rows[0][0]);
+});
+
+test('xlsx : « bombe zip » refusée avant d\'être décompressée', function () {
+    if (!class_exists('ZipArchive')) return;
+    $f = make_xlsx(str_repeat(' ', XLSX_MAX_PART_BYTES + 1));
+    eq(true, filesize($f) < 200000, 'le fichier compressé reste petit');
+    $msg = '';
+    try { import_read_xlsx($f); } catch (RuntimeException $e) { $msg = $e->getMessage(); }
+    unlink($f);
+    eq(true, str_contains($msg, 'trop volumineux'), $msg);
+});

@@ -54,6 +54,24 @@ function import_read_csv(string $path): array
     return $rows;
 }
 
+const XLSX_MAX_PART_BYTES = 20 * 1024 * 1024;  // taille décompressée max d'une partie du fichier
+const XLSX_MAX_COLUMNS = 50;                    // colonnes lues (le modèle en utilise une dizaine)
+const XLSX_MAX_ROWS = 2000;                     // lignes lues avant de renoncer
+
+/**
+ * Lit une partie du .xlsx en vérifiant d'abord sa taille décompressée : un petit fichier
+ * piégé (« bombe zip ») ne peut pas remplir la mémoire du serveur.
+ */
+function xlsx_part(ZipArchive $zip, string $name): string|false
+{
+    $st = $zip->statName($name);
+    if ($st === false) return false;
+    if ($st['size'] > XLSX_MAX_PART_BYTES) {
+        throw new RuntimeException('Fichier Excel trop volumineux une fois décompressé. Enregistrez-le en CSV ou découpez-le.');
+    }
+    return $zip->getFromName($name);
+}
+
 /** Lecteur .xlsx minimal (première feuille) sans dépendance. */
 function import_read_xlsx(string $path): array
 {
@@ -64,7 +82,7 @@ function import_read_xlsx(string $path): array
     if ($zip->open($path) !== true) throw new RuntimeException('Fichier Excel illisible.');
 
     $shared = [];
-    if (($xml = $zip->getFromName('xl/sharedStrings.xml')) !== false) {
+    if (($xml = xlsx_part($zip, 'xl/sharedStrings.xml')) !== false) {
         $sx = simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NONET);
         foreach ($sx->si as $si) {
             if (isset($si->t)) {
@@ -79,8 +97,8 @@ function import_read_xlsx(string $path): array
 
     // Première feuille : via workbook + relations, sinon sheet1.xml
     $sheetPath = 'xl/worksheets/sheet1.xml';
-    $wb = $zip->getFromName('xl/workbook.xml');
-    $rels = $zip->getFromName('xl/_rels/workbook.xml.rels');
+    $wb = xlsx_part($zip, 'xl/workbook.xml');
+    $rels = xlsx_part($zip, 'xl/_rels/workbook.xml.rels');
     if ($wb && $rels) {
         $wbx = simplexml_load_string($wb, 'SimpleXMLElement', LIBXML_NONET);
         $relx = simplexml_load_string($rels, 'SimpleXMLElement', LIBXML_NONET);
@@ -95,18 +113,25 @@ function import_read_xlsx(string $path): array
             }
         }
     }
-    $xml = $zip->getFromName($sheetPath);
-    $zip->close();
+    try {
+        $xml = xlsx_part($zip, $sheetPath);
+    } finally {
+        $zip->close();
+    }
     if ($xml === false) throw new RuntimeException('Feuille Excel introuvable.');
 
     $sx = simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NONET);
     $rows = [];
     foreach ($sx->sheetData->row as $row) {
+        if (count($rows) >= XLSX_MAX_ROWS) {
+            throw new RuntimeException('Trop de lignes dans ce fichier (500 maximum par import).');
+        }
         $line = [];
         foreach ($row->c as $c) {
             $ref = (string)$c['r'];
             $col = 0;
             foreach (str_split(preg_replace('/\d+/', '', $ref)) as $ch) $col = $col * 26 + (ord($ch) - 64);
+            if ($col < 1 || $col > XLSX_MAX_COLUMNS) continue;   // colonnes lointaines ignorées
             $type = (string)$c['t'];
             $v = match ($type) {
                 's' => $shared[(int)$c->v] ?? '',
