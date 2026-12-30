@@ -1,2 +1,3 @@
 config/config.php
 storage/*.log
+storage/sessions/

@@ -24,6 +24,8 @@ return [
         'allowed_emails' => [],
         // Exiger la confirmation de l'adresse email avant de pouvoir se connecter
         'require_email_verification' => true,
+        // Durée de connexion : déconnexion après ce nombre de jours sans visite
+        'session_days' => 30,
         // Affiche les erreurs PHP détaillées (à désactiver en production)
         'debug' => false,
     ],
