@@ -29,6 +29,7 @@ if (is_post()) {
                 ->execute([$name, $color, $id, $uid]);
             flash('success', 'Catégorie mise à jour.');
         } elseif ($action === 'create') {
+            quota_check($uid, 'categories');
             db()->prepare('INSERT INTO categories (user_id, name, color) VALUES (?, ?, ?)')
                 ->execute([$uid, $name, $color]);
             flash('success', 'Catégorie ajoutée.');

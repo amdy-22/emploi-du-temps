@@ -17,6 +17,29 @@ if (!empty($GLOBALS['config']['app']['debug'])) {
 }
 
 require __DIR__ . '/db.php';
+
+// Limite de compte atteinte (créneaux, tâches, catégories) : message clair au lieu d'une erreur 500
+set_exception_handler(function (Throwable $e): void {
+    if (!$e instanceof QuotaExceeded) {
+        restore_exception_handler();
+        throw $e;   // erreur ordinaire : traitement habituel de PHP
+    }
+    $path = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '';
+    if (PHP_SAPI === 'cli') {
+        fwrite(STDERR, $e->getMessage() . "\n");
+        exit(1);
+    }
+    if (preg_match('#/(api|ajax)(\.php)?(/|$)#', $path)) {
+        json_response(['ok' => false, 'error' => $e->getMessage()], 403);
+    }
+    flash('error', $e->getMessage());
+    // Retour à la page d'où vient la demande, si elle est sur ce site
+    $ref = (string)($_SERVER['HTTP_REFERER'] ?? '');
+    $back = parse_url($ref, PHP_URL_HOST) === ($_SERVER['HTTP_HOST'] ?? '') ? (parse_url($ref, PHP_URL_PATH) ?: '') . (($q = parse_url($ref, PHP_URL_QUERY)) ? '?' . $q : '') : '';
+    if (!str_starts_with($back, '/') || str_starts_with($back, '//')) $back = '';   // jamais vers un autre site
+    header('Location: ' . ($back !== '' ? $back : base_path() . url('week')), true, 303);
+    exit;
+});
 require __DIR__ . '/helpers.php';
 require __DIR__ . '/mailer.php';
 require __DIR__ . '/auth.php';

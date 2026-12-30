@@ -14,6 +14,11 @@ function create_task(int $uid, string $title, ?string $due, ?int $eventId = null
     if ($title === '' || mb_strlen($title) > 200) return 'Le titre de la tâche doit contenir entre 1 et 200 caractères.';
     if ($due !== null && $due !== '' && !parse_date($due)) return 'Date limite invalide.';
     if ($eventId && !find_event($uid, $eventId)) return 'Créneau introuvable.';
+    try {
+        quota_check($uid, 'tasks');
+    } catch (QuotaExceeded $e) {
+        return $e->getMessage();
+    }
     db()->prepare('INSERT INTO tasks (user_id, event_id, occ_date, title, due_date) VALUES (?, ?, ?, ?, ?)')
         ->execute([$uid, $eventId ?: null, $occDate ?: null, $title, $due ?: null]);
     return null;

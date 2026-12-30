@@ -3,6 +3,25 @@ declare(strict_types=1);
 
 /** Durée maximale d'un créneau sur plusieurs jours (en jours après le jour de début). */
 const MAX_SPAN_DAYS = 14;
+/* ---------- Quotas par compte (protègent le serveur d'un usage abusif, l'API comprise) ---------- */
+
+const QUOTAS = ['events' => 20000, 'tasks' => 5000, 'categories' => 200];
+const QUOTA_LABELS = ['events' => 'créneaux', 'tasks' => 'tâches', 'categories' => 'catégories'];
+
+final class QuotaExceeded extends RuntimeException {}
+
+/** Vérifie qu'on peut encore ajouter $adding éléments ; lève QuotaExceeded sinon. */
+function quota_check(int $uid, string $what, int $adding = 1): void
+{
+    $st = db()->prepare("SELECT COUNT(*) FROM $what WHERE user_id = ?");   // $what : clé de QUOTAS
+    $st->execute([$uid]);
+    $max = (int)config('quotas.' . $what, QUOTAS[$what]);   // réglable dans config.php
+    if ((int)$st->fetchColumn() + $adding > $max) {
+        throw new QuotaExceeded('Limite atteinte : ' . number_format($max, 0, ',', ' ') . ' '
+            . QUOTA_LABELS[$what] . ' par compte. Supprimez-en d\'anciens pour en ajouter.');
+    }
+}
+
 /** Horizon de recherche des conflits pour une série sans date de fin. */
 const CONFLICT_HORIZON_WEEKS = 26;
 
@@ -32,6 +51,7 @@ function find_or_create_category(int $uid, string $name): ?int
     $st->execute([$uid, $name]);
     if ($id = $st->fetchColumn()) return (int)$id;
     $palette = ['#4f46e5', '#0891b2', '#d97706', '#16a34a', '#db2777', '#7c3aed', '#dc2626', '#0d9488'];
+    quota_check($uid, 'categories');
     db()->prepare('INSERT INTO categories (user_id, name, color) VALUES (?, ?, ?)')
         ->execute([$uid, $name, $palette[random_int(0, count($palette) - 1)]]);
     return (int)db()->lastInsertId();
@@ -135,6 +155,7 @@ function save_event(int $uid, array $d, ?int $id = null): int
         db()->prepare("UPDATE events SET $set WHERE id = ? AND user_id = ?")->execute([...$vals, $id, $uid]);
         return $id;
     }
+    quota_check($uid, 'events');
     $cols = [...EVENT_COLS, 'parent_id', 'original_date'];
     $vals[] = $d['parent_id'] ?? null;
     $vals[] = $d['original_date'] ?? null;
@@ -510,13 +531,13 @@ function copy_week(int $uid, DateTimeImmutable $monday): int
     $st->execute([$uid, $from, $to]);
     $exists = db()->prepare('SELECT 1 FROM events WHERE user_id = ? AND title = ? AND start_date = ? AND start_time = ? AND end_time = ?');
 
-    $n = 0;
+    $todo = [];
     foreach ($st->fetchAll() as $ev) {
         $ev['start_date'] = (new DateTimeImmutable($ev['start_date']))->modify('+7 days')->format('Y-m-d');
         $exists->execute([$uid, $ev['title'], $ev['start_date'], $ev['start_time'], $ev['end_time']]);
-        if ($exists->fetchColumn()) continue;
-        save_event($uid, $ev);
-        $n++;
+        if (!$exists->fetchColumn()) $todo[] = $ev;
     }
-    return $n;
+    quota_check($uid, 'events', count($todo));   // tout ou rien
+    foreach ($todo as $ev) save_event($uid, $ev);
+    return count($todo);
 }

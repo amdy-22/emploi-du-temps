@@ -74,14 +74,18 @@ if (is_post()) {
             : find_conflicts($uid, $data, $event ? $id : null);
 
         if (!$conflicts || !empty($_POST['force'])) {
-            if ($scope === 'occurrence') {
-                detach_occurrence($uid, $event, $occ, $data);
-                flash('success', 'Occurrence du ' . date_fr(new DateTimeImmutable($occ)) . ' modifiée.');
-            } else {
-                save_event($uid, $data, $event ? $id : null);
-                flash('success', $event ? 'Créneau mis à jour.' : 'Créneau ajouté.');
+            try {
+                if ($scope === 'occurrence') {
+                    detach_occurrence($uid, $event, $occ, $data);
+                    flash('success', 'Occurrence du ' . date_fr(new DateTimeImmutable($occ)) . ' modifiée.');
+                } else {
+                    save_event($uid, $data, $event ? $id : null);
+                    flash('success', $event ? 'Créneau mis à jour.' : 'Créneau ajouté.');
+                }
+                redirect('week?date=' . urlencode($data['start_date']));
+            } catch (QuotaExceeded $e) {
+                flash('error', $e->getMessage());   // le formulaire reste rempli
             }
-            redirect('week?date=' . urlencode($data['start_date']));
         }
     }
     $form = $data;

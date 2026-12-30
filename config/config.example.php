@@ -48,4 +48,6 @@ return [
         'from_email' => 'no-reply@example.com',
         'from_name'  => 'Mon Emploi du Temps',
     ],
+    // Limites par compte (facultatif : valeurs par défaut ci-dessous)
+    'quotas' => ['events' => 20000, 'tasks' => 5000, 'categories' => 200],
 ];

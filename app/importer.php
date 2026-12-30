@@ -285,6 +285,7 @@ function import_analyse(int $uid, array $rows): array
 /** Enregistre les lignes validées (crée les catégories manquantes). */
 function import_commit(int $uid, array $valid): int
 {
+    quota_check($uid, 'events', count($valid));   // tout ou rien, avant d'écrire
     $pdo = db();
     $pdo->beginTransaction();
     try {
