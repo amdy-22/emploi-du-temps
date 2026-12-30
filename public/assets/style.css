@@ -613,3 +613,19 @@ details.task-group > summary h2::before { content: "›"; display: inline-block;
 details.task-group[open] > summary h2::before { transform: rotate(90deg); }
 details.task-group[open] > summary { margin-bottom: .75rem; }
 .task-more { margin: .75rem 0 0; }
+
+/* Vue Semaine : Imprimer, Exporter, Copier en ligne sur PC, dans un menu « ⋯ » sur téléphone */
+.tools-inline { display: contents; }
+.tools-menu { display: none; position: relative; }
+.tools-menu > summary { list-style: none; }
+.tools-menu > summary::-webkit-details-marker { display: none; }
+.tools-menu-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; display: flex; flex-direction: column; gap: .4rem;
+  min-width: 15rem; padding: .5rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.tools-menu-panel .btn, .tools-menu-panel form, .tools-menu-panel form .btn { width: 100%; text-align: left; justify-content: flex-start; }
+@media (max-width: 860px) {
+  .tools-inline { display: none; }
+  .toolbar-right { position: relative; }
+  .tools-menu { display: inline-block; position: static; }
+  .tools-menu-panel { left: 0; right: auto; width: min(100%, 18rem); }
+}
+

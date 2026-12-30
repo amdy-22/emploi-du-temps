@@ -47,6 +47,14 @@
     $('.sheet-backdrop', sheet).addEventListener('click', function (e) { e.preventDefault(); openSheet(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') openSheet(false); });
   }
+  // Menus « ⋯ » : se ferment au clic ailleurs ou avec Échap
+  document.addEventListener('click', function (e) {
+    $$('details.tools-menu[open]').forEach(function (d) { if (!d.contains(e.target)) d.open = false; });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') $$('details.tools-menu[open]').forEach(function (d) { d.open = false; });
+  });
+
   // Champs qui envoient leur formulaire dès qu'ils changent (sélecteur de date)
   $$('[data-autosubmit]').forEach(function (el) {
     el.addEventListener('change', function () { if (el.form) el.form.submit(); });
