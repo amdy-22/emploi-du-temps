@@ -53,6 +53,21 @@ $user = user_from_api_token($key);
 if (!$user) api_error(401, 'Clé API manquante ou invalide.');
 $uid = (int)$user['id'];
 
+// Limite de débit : N requêtes par minute et par clé (config api.rate_per_minute, 120 par défaut)
+$rateLimit = max(1, (int)config('api.rate_per_minute', 120));
+db()->prepare("INSERT INTO api_rate (token_id, window_start, hits) VALUES (?, DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:00'), 1)
+               ON DUPLICATE KEY UPDATE hits = hits + 1")->execute([$user['token_id']]);
+$st = db()->prepare("SELECT hits FROM api_rate WHERE token_id = ? AND window_start = DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:00')");
+$st->execute([$user['token_id']]);
+$hits = (int)$st->fetchColumn();
+header('X-RateLimit-Limit: ' . $rateLimit);
+header('X-RateLimit-Remaining: ' . max(0, $rateLimit - $hits));
+if (random_int(1, 100) === 1) db()->exec('DELETE FROM api_rate WHERE window_start < NOW() - INTERVAL 1 HOUR');
+if ($hits > $rateLimit) {
+    header('Retry-After: ' . (60 - (int)date('s')));
+    api_error(429, 'Trop de requêtes : ' . $rateLimit . ' par minute maximum. Réessayez dans un instant.');
+}
+
 $body = [];
 if (in_array($method, ['POST', 'PUT', 'PATCH'], true)) {
     $body = json_decode((string)file_get_contents('php://input'), true);

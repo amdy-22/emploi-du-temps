@@ -50,4 +50,6 @@ return [
     ],
     // Limites par compte (facultatif : valeurs par défaut ci-dessous)
     'quotas' => ['events' => 20000, 'tasks' => 5000, 'categories' => 200],
+    // API : requêtes par minute et par clé (au-delà : erreur 429)
+    'api' => ['rate_per_minute' => 120],
 ];
