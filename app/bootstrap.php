@@ -28,6 +28,10 @@ require __DIR__ . '/layout.php';
 // Aligne le fuseau de MySQL sur celui de PHP (NOW(), expirations des jetons...)
 db()->exec("SET time_zone = '" . (new DateTimeImmutable())->format('P') . "'");
 
+if (PHP_SAPI !== 'cli') {
+    header_remove('X-Powered-By');   // ne pas annoncer la version de PHP
+}
+
 if (PHP_SAPI !== 'cli' && !defined('NO_SESSION')) {
     $secure = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
     session_name('EDTSESSID');
@@ -65,4 +69,13 @@ if (PHP_SAPI !== 'cli' && !defined('NO_SESSION')) {
     // Refuse caméra, micro et géolocalisation, et isole la fenêtre des autres sites
     header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
     header('Cross-Origin-Opener-Policy: same-origin');
+    // Scripts uniquement depuis nos propres fichiers : une injection de HTML ne pourrait rien exécuter.
+    // Les attributs style="..." restent permis (positions et couleurs des créneaux).
+    header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+        . "img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; "
+        . "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
+    // HTTPS obligatoire pendant 1 an pour ce nom de domaine (envoyé seulement en HTTPS)
+    if ($secure && config('app.hsts', true)) {
+        header('Strict-Transport-Security: max-age=31536000');
+    }
 }

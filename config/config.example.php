@@ -26,6 +26,9 @@ return [
         'require_email_verification' => true,
         // Durée de connexion : déconnexion après ce nombre de jours sans visite
         'session_days' => 30,
+        // En HTTPS, impose HTTPS au navigateur pendant 1 an (en-tête HSTS). Il vaut pour tout le nom
+        // de domaine : sous WinFiol, il s'applique aussi à WinFiol, qui doit donc être en HTTPS.
+        'hsts' => true,
         // Affiche les erreurs PHP détaillées (à désactiver en production)
         'debug' => false,
     ],
