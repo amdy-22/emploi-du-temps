@@ -29,12 +29,13 @@ db()->prepare('UPDATE users SET email_verified_at = NOW() WHERE id = ? AND email
     ->execute([$token['user_id']]);
 unset($_SESSION['pending_verify']);
 
-$st = db()->prepare('SELECT disabled_at FROM users WHERE id = ?');
+$st = db()->prepare('SELECT email, disabled_at FROM users WHERE id = ?');
 $st->execute([$token['user_id']]);
-if ($st->fetchColumn()) {
+$u = $st->fetch();
+if (!$u || $u['disabled_at']) {
     flash('error', 'Ce compte a été désactivé.');
     redirect('login');
 }
-login_user((int)$token['user_id']);
-flash('success', 'Adresse email confirmée. Bienvenue ! Ajoutez votre premier créneau.');
-redirect('week');
+// On ne connecte pas automatiquement : l'utilisateur se connecte avec son mot de passe
+flash('success', 'Adresse email confirmée. Vous pouvez maintenant vous connecter.');
+redirect('login?email=' . urlencode($u['email']));

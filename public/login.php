@@ -5,7 +5,8 @@ if (current_user()) redirect('week');
 
 $error = '';
 $unverified = false;
-$email = '';
+// Email pré-rempli après la confirmation de l'adresse (login?email=...)
+$email = filter_var((string)($_GET['email'] ?? ''), FILTER_VALIDATE_EMAIL) ?: '';
 
 if (is_post()) {
     csrf_check();
@@ -61,10 +62,10 @@ render_header('Connexion');
   <form method="post">
     <?= csrf_field() ?>
     <label>Email
-      <input type="email" name="email" value="<?= e($email) ?>" required autofocus autocomplete="email">
+      <input type="email" name="email" value="<?= e($email) ?>" required <?= $email === '' ? 'autofocus' : '' ?> autocomplete="email">
     </label>
     <label>Mot de passe
-      <input type="password" name="password" required autocomplete="current-password">
+      <input type="password" name="password" required <?= $email !== '' ? 'autofocus' : '' ?> autocomplete="current-password">
     </label>
     <p class="right small"><a href="<?= url('forgot') ?>">Mot de passe oublié ?</a></p>
     <button type="submit" class="btn btn-primary btn-block">Se connecter</button>
