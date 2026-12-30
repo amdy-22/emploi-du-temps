@@ -77,6 +77,8 @@ $users = $st->fetchAll();
 $cron = db()->query("SELECT value, updated_at, TIMESTAMPDIFF(MINUTE, updated_at, NOW()) AS ago
                        FROM app_state WHERE name = 'cron_reminders'")->fetch() ?: null;
 $cronLate = !$cron || (int)$cron['ago'] > 15;
+$backup = db()->query("SELECT value, updated_at, TIMESTAMPDIFF(HOUR, updated_at, NOW()) AS ago
+                         FROM app_state WHERE name = 'backup'")->fetch() ?: null;
 
 // Journal des échecs d'envoi (emails, notifications)
 try {
@@ -115,6 +117,14 @@ render_header('Administration', $user, 'admin');
     Les rappels ne partent pas : vérifiez la tâche planifiée.
   <?php else: ?>
     Rappels : dernier passage du cron il y a <?= (int)$cron['ago'] ?> min (<?= e($cron['value']) ?>).
+  <?php endif; ?>
+</div>
+
+<div class="flash <?= !$backup || (int)$backup['ago'] > 48 ? 'flash-warn' : 'flash-success' ?>" role="status">
+  <?php if (!$backup): ?>
+    <strong>Aucune sauvegarde automatique.</strong> Planifiez <code>php <?= e(dirname(__DIR__)) ?>/cron/backup.php</code> une fois par jour.
+  <?php else: ?>
+    Dernière sauvegarde il y a <?= (int)$backup['ago'] < 1 ? 'moins d\'une heure' : (int)$backup['ago'] . ' h' ?> : <?= e($backup['value']) ?>.
   <?php endif; ?>
 </div>
 
