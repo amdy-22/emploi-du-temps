@@ -514,3 +514,40 @@ body > main { flex: 1; width: 100%; }
 }
 @media print { .fab { display: none !important; } }
 
+/* ==========================================================================
+   Agenda mobile (page agenda)
+   ========================================================================== */
+.m-head { display: flex; align-items: center; gap: .75rem; margin: .25rem 0 .9rem; }
+.avatar {
+  flex: none; width: 42px; height: 42px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--primary-soft); color: var(--primary); font-weight: 700; font-size: .95rem; letter-spacing: .02em;
+}
+.m-title { font-size: 1.9rem; font-weight: 800; margin: 0; flex: 1; letter-spacing: -.01em; }
+.m-nav { display: flex; gap: .3rem; }
+.icon-btn {
+  width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;
+  color: var(--text); font-size: 1.4rem; line-height: 1;
+}
+.icon-btn:hover { background: var(--hover); }
+.m-tabs { display: flex; gap: .5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+.m-tabs a {
+  padding: .45rem 1.1rem; border-radius: 999px; border: 1px solid var(--line); color: var(--text); font-weight: 600; font-size: .92rem;
+}
+.m-tabs a.on { background: var(--primary-soft); border-color: transparent; color: var(--primary); }
+.m-tabs .m-today { margin-left: auto; border-color: transparent; color: var(--primary); }
+.m-day { margin-bottom: 1.2rem; }
+.m-day-title { font-size: 1.15rem; font-weight: 800; margin: 0 0 .5rem; }
+.m-day-title span { font-size: .9rem; font-weight: 600; color: var(--muted); margin-left: .5rem; }
+.m-day-title.is-today, .m-day-title.is-today span { color: var(--primary); }
+.m-empty { color: var(--muted); font-size: .9rem; font-weight: 600; margin: .2rem 0 .8rem; }
+.m-ev { display: grid; grid-template-columns: 64px 4px 1fr; gap: .7rem; align-items: stretch; padding: .55rem 0; color: var(--text); }
+.m-ev:hover .m-ev-body b { color: var(--primary); }
+.m-ev-time { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+.m-ev-time b { font-size: .95rem; }
+.m-ev-time small, .m-ev-body small { color: var(--muted); font-size: .82rem; }
+.m-ev-bar { border-radius: 2px; }
+.m-ev-body { display: flex; flex-direction: column; min-width: 0; }
+.m-ev-body b { font-size: .98rem; overflow: hidden; text-overflow: ellipsis; }
+.m-ev-body small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-ev-icon { color: var(--muted); font-weight: 400; }
+

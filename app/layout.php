@@ -6,7 +6,7 @@ const HOUR_PX = 56;
 function render_header(string $title, ?array $user = null, string $active = ''): void
 {
     $flashes = take_flashes();
-    $agenda = in_array($active, ['day', 'week', 'month', 'list'], true);
+    $agenda = in_array($active, ['agenda', 'day', 'week', 'month', 'list'], true);
     $GLOBALS['layout'] = ['active' => $active, 'agenda' => $agenda];
     ?>
 <!DOCTYPE html>
@@ -288,7 +288,7 @@ function render_tabbar(array $user): void
     <a class="fab" href="<?= url('event') ?>?date=<?= e($fabDate) ?>" aria-label="Nouveau créneau"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
   <?php endif; ?>
   <nav class="tabbar" aria-label="Navigation principale">
-    <a href="<?= url('week') ?>" class="<?= $agenda ? 'on' : '' ?>"><?= tab_icon('agenda') ?>Agenda</a>
+    <a href="<?= url('agenda') ?>" class="<?= $agenda ? 'on' : '' ?>"><?= tab_icon('agenda') ?>Agenda</a>
     <a href="<?= url('tasks') ?>" class="<?= $active === 'tasks' ? 'on' : '' ?>"><?= tab_icon('tasks') ?>Tâches<?php if ($overdue): ?><b class="tab-badge"><?= $overdue ?></b><?php endif; ?></a>
     <a href="<?= url('stats') ?>" class="<?= $active === 'stats' ? 'on' : '' ?>"><?= tab_icon('stats') ?>Stats</a>
     <a href="<?= url('account') ?>" class="<?= $active === 'account' ? 'on' : '' ?>"><?= tab_icon('account') ?>Compte</a>
@@ -312,3 +312,67 @@ function render_tabbar(array $user): void
   </div>
 <?php
 }
+
+/* ======================================================================
+   Agenda mobile
+   ====================================================================== */
+
+const MOIS_COURTS = [1 => 'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+
+/** Initiales pour l'avatar : "Alexandre Yavoedji" -> "AY", "Alex" -> "AL". */
+function user_initials(string $name): string
+{
+    $words = preg_split('/\s+/u', trim($name), -1, PREG_SPLIT_NO_EMPTY) ?: ['?'];
+    $s = count($words) >= 2
+        ? mb_substr($words[0], 0, 1) . mb_substr($words[1], 0, 1)
+        : mb_substr($words[0], 0, 2);
+    return mb_strtoupper($s);
+}
+
+/** Titre d'un jour façon agenda : ["20 déc.", "Aujourd'hui"] ou ["23 déc.", "mercredi"]. */
+function day_label(DateTimeImmutable $d): array
+{
+    $diff = days_between((new DateTimeImmutable('today'))->format('Y-m-d'), $d->format('Y-m-d'));
+    $rel = match ($diff) {
+        0 => "Aujourd'hui",
+        1 => 'Demain',
+        -1 => 'Hier',
+        default => mb_strtolower(JOURS[(int)$d->format('N')]),
+    };
+    return [(int)$d->format('j') . ' ' . MOIS_COURTS[(int)$d->format('n')], $rel];
+}
+
+/** Durée lisible : 30 min, 1 h, 1 h 30. */
+function duration_label(int $m): string
+{
+    if ($m < 60) return $m . ' min';
+    $h = intdiv($m, 60);
+    $r = $m % 60;
+    return $h . ' h' . ($r ? ' ' . str_pad((string)$r, 2, '0', STR_PAD_LEFT) : '');
+}
+
+/** Créneaux d'un jour, présentation agenda mobile (heure + durée, barre de couleur, titre). */
+function render_mobile_events(array $occs, string $day, array $taskCounts): void
+{
+    if (!$occs) {
+        echo '<p class="m-empty">Aucun créneau</p>';
+        return;
+    }
+    foreach ($occs as $o):
+        $started = $o['start_dt']->format('Y-m-d') < $day;
+        $tasks = task_count_for($taskCounts, $o);
+        $sub = implode(' · ', array_filter([$o['location'], $o['category_name'] ?? null])); ?>
+      <a class="m-ev" href="<?= url('event') ?>?id=<?= (int)$o['id'] ?>&amp;occ=<?= e($o['occ_date']) ?>">
+        <span class="m-ev-time">
+          <b><?= $started ? 'Suite' : e($o['start_dt']->format('H:i')) ?></b>
+          <small><?= $started ? 'jusqu\'à ' . e($o['end_dt']->format('H:i')) : e(duration_label($o['minutes'])) ?></small>
+        </span>
+        <span class="m-ev-bar" style="background: <?= e($o['color']) ?>"></span>
+        <span class="m-ev-body">
+          <b><?= e($o['title']) ?><?= $o['recurrence'] === 'weekly' ? ' <span class="m-ev-icon" title="Se répète">↻</span>' : '' ?><?= $tasks ? ' <span class="ev-tasks">☑ ' . $tasks . '</span>' : '' ?></b>
+          <?php if ($sub !== ''): ?><small><?= e($sub) ?></small><?php endif; ?>
+        </span>
+      </a>
+<?php endforeach;
+}
+
