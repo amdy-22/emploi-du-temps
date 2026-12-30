@@ -141,7 +141,7 @@ function push_endpoint_valid(string $endpoint): bool
  * Envoie une notification à un abonnement. Retourne le code HTTP du service de push
  * (201 = acceptée ; 404/410 = abonnement expiré ; 0 = erreur réseau).
  */
-function webpush_send(array $sub, array $message, int $ttl = 3600): int
+function webpush_send(array $sub, array $message, int $ttl = 3600, ?string &$response = null): int
 {
     $privateKey = openssl_pkey_get_private((string)config('push.private_key'));
     if ($privateKey === false) throw new RuntimeException('Clé privée VAPID invalide (config push.private_key).');
@@ -169,8 +169,9 @@ function webpush_send(array $sub, array $message, int $ttl = 3600): int
         ],
         CURLOPT_POSTFIELDS     => $body,
     ]);
-    curl_exec($ch);
+    $res = curl_exec($ch);
     $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $response = $res === false ? 'curl : ' . curl_error($ch) : trim((string)$res);
     curl_close($ch);
     return $code;
 }
@@ -187,9 +188,9 @@ function push_to_user(int $uid, array $message): int
     $sent = 0;
     foreach ($st->fetchAll() as $sub) {
         try {
-            $code = webpush_send($sub, $message);
+            $code = webpush_send($sub, $message, 3600, $response);
         } catch (Throwable $e) {
-            error_log('Web Push : ' . $e->getMessage());
+            app_log('push', 'Appareil #' . $sub['id'] . ' : ' . $e->getMessage());
             continue;
         }
         if ($code >= 200 && $code < 300) {
@@ -198,7 +199,7 @@ function push_to_user(int $uid, array $message): int
         } elseif ($code === 404 || $code === 410) {
             db()->prepare('DELETE FROM push_subscriptions WHERE id = ?')->execute([$sub['id']]);
         } else {
-            error_log("Web Push : réponse HTTP $code pour l'abonnement {$sub['id']}");
+            app_log('push', "Appareil #{$sub['id']} (" . parse_url($sub['endpoint'], PHP_URL_HOST) . ") : réponse HTTP $code " . mb_substr((string)$response, 0, 300));
         }
     }
     return $sent;

@@ -240,6 +240,21 @@ function text_on(string $hex): string
     return contrast_ratio($hex, '#ffffff') >= contrast_ratio($hex, '#111827') ? '#ffffff' : '#111827';
 }
 
+/**
+ * Journal applicatif (table app_log), lisible dans l'administration : échecs d'envoi d'emails,
+ * de notifications... Ne fait jamais échouer la page qui l'appelle.
+ */
+function app_log(string $source, string $message, string $level = 'error'): void
+{
+    error_log("[$source] $message");
+    try {
+        db()->prepare('INSERT INTO app_log (level, source, message) VALUES (?, ?, ?)')
+            ->execute([$level, mb_substr($source, 0, 30), mb_substr($message, 0, 500)]);
+    } catch (Throwable) {
+        // table absente (migration non faite) ou base indisponible : le journal PHP suffit
+    }
+}
+
 function client_ip(): string
 {
     return substr($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0', 0, 45);

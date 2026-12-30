@@ -78,6 +78,15 @@ $cron = db()->query("SELECT value, updated_at, TIMESTAMPDIFF(MINUTE, updated_at,
                        FROM app_state WHERE name = 'cron_reminders'")->fetch() ?: null;
 $cronLate = !$cron || (int)$cron['ago'] > 15;
 
+// Journal des échecs d'envoi (emails, notifications)
+try {
+    $logs = db()->query('SELECT level, source, message, created_at FROM app_log ORDER BY id DESC LIMIT 30')->fetchAll();
+    $logs24 = (int)db()->query('SELECT COUNT(*) FROM app_log WHERE created_at > NOW() - INTERVAL 1 DAY')->fetchColumn();
+} catch (PDOException) {
+    $logs = null;   // migration v6 pas encore faite
+    $logs24 = 0;
+}
+
 $fmt = fn(?string $dt) => $dt ? date_short(new DateTimeImmutable($dt)) . ' ' . substr($dt, 0, 4) : '–';
 
 render_header('Administration', $user, 'admin');
@@ -107,6 +116,34 @@ render_header('Administration', $user, 'admin');
   <div class="card stat"><span class="muted small">Désactivés</span><strong><?= (int)$stats['disabled'] ?></strong></div>
   <div class="card stat"><span class="muted small">Créneaux / tâches</span><strong><?= (int)$stats['events'] ?> / <?= (int)$stats['tasks'] ?></strong></div>
 </div>
+
+<details class="card log-card"<?= $logs24 ? ' open' : '' ?>>
+  <summary>
+    <strong>Journal des échecs d'envoi</strong>
+    <?php if ($logs === null): ?><span class="badge badge-warn">migration v6 à faire</span>
+    <?php elseif ($logs24): ?><span class="badge badge-danger"><?= $logs24 ?> dans les dernières 24 h</span>
+    <?php else: ?><span class="badge badge-ok">aucun échec récent</span><?php endif; ?>
+  </summary>
+  <?php if ($logs): ?>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Date</th><th>Type</th><th>Détail</th></tr></thead>
+      <tbody>
+      <?php foreach ($logs as $l): ?>
+        <tr>
+          <td class="small nowrap"><?= e(date('d/m H:i', strtotime($l['created_at']))) ?></td>
+          <td><span class="badge"><?= e($l['source'] === 'email' ? 'email' : ($l['source'] === 'push' ? 'notification' : $l['source'])) ?></span></td>
+          <td class="small"><?= e($l['message']) ?></td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small">Les entrées de plus de 30 jours sont effacées par le cron.</p>
+  <?php elseif ($logs !== null): ?>
+  <p class="muted small">Rien à signaler : tous les emails et notifications sont partis.</p>
+  <?php endif; ?>
+</details>
 
 <form method="get" class="filters">
   <input type="search" name="q" value="<?= e($q) ?>" placeholder="Rechercher un nom ou un email">

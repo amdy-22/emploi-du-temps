@@ -9,3 +9,13 @@ CREATE TABLE IF NOT EXISTS api_rate (
   PRIMARY KEY (token_id, window_start),
   CONSTRAINT fk_rate_token FOREIGN KEY (token_id) REFERENCES api_tokens(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Journal des échecs d'envoi (emails, notifications), affiché dans l'administration
+CREATE TABLE IF NOT EXISTS app_log (
+  id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  level      VARCHAR(10) NOT NULL DEFAULT 'error',
+  source     VARCHAR(30) NOT NULL,
+  message    VARCHAR(500) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_log_date (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

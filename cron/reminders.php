@@ -70,8 +70,13 @@ foreach ($occs as $o) {
     }
 }
 
-// Nettoyage du journal
+// Nettoyage des journaux
 db()->exec('DELETE FROM reminder_log WHERE occ_date < CURDATE() - INTERVAL 7 DAY');
+try {
+    db()->exec('DELETE FROM app_log WHERE created_at < NOW() - INTERVAL 30 DAY');
+} catch (PDOException) {
+    // migration v6 pas encore faite
+}
 
 $summary = "$sent email(s) de rappel, $notified notification(s)";
 // Trace du passage, affichée dans l'administration : on voit tout de suite si le cron s'est arrêté

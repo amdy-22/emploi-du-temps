@@ -32,9 +32,12 @@ function send_mail(string $toEmail, string $toName, string $subject, string $htm
     ]);
     $res = curl_exec($ch);
     $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $err = curl_error($ch);
     curl_close($ch);
     if ($code < 200 || $code >= 300) {
-        error_log('Brevo: échec envoi (' . $code . ') ' . (is_string($res) ? $res : ''));
+        // L'adresse est masquée en partie dans le journal (a***@domaine)
+        $to = preg_replace('/^(.).*(@.*)$/', '$1***$2', $toEmail);
+        app_log('email', "Échec d'envoi à $to (« $subject ») : " . ($code ? "HTTP $code " . (is_string($res) ? $res : '') : "réseau : $err"));
         return false;
     }
     return true;
