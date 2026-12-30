@@ -2,3 +2,5 @@ config/config.php
 storage/*.log
 storage/sessions/
 storage/backups/
+tests/e2e/config.test.php
+__pycache__/

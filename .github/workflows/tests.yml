@@ -26,3 +26,38 @@ jobs:
 
       - name: Tests unitaires
         run: php tests/run.php
+
+  e2e:
+    # Tests de bout en bout : l'application complète avec une vraie base MariaDB
+    runs-on: ubuntu-latest
+    name: Bout en bout (PHP 8.3 + MariaDB)
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, zip, pdo_mysql, curl, openssl
+          coverage: none
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Outils de test
+        run: pip install cryptography
+
+      - name: Tests de bout en bout
+        env:
+          E2E_MYSQL: mysql -h127.0.0.1 -uroot -proot
+          E2E_DB_PASS: root
+        run: bash tests/e2e/run.sh

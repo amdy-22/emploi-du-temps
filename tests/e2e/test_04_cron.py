@@ -1,0 +1,11 @@
+from common import *
+a = C(); a.post("login", {"email": "alex@test.bj", "password": "nouveau123"}, "login")
+sql("DELETE FROM app_state")
+h = a.get("admin"); check("jamais passé" in h and "flash-error" in h, "admin : alerte si le cron n'est jamais passé")
+subprocess.run(["php", ROOT + "/cron/reminders.php"], capture_output=True)
+h = a.get("admin"); check("dernier passage du cron il y a 0 min" in h and "flash-success" in h, "admin : cron à l'heure")
+sql("UPDATE app_state SET updated_at = NOW() - INTERVAL 40 MINUTE")
+h = a.get("admin"); check("ne tourne plus</strong> depuis 40 min" in h, "admin : alerte après 15 min sans passage")
+sql("UPDATE app_state SET updated_at = NOW() - INTERVAL 3 DAY")
+h = a.get("admin"); check("depuis 3 jours" in h, "admin : durée en jours")
+done()

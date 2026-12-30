@@ -1,0 +1,25 @@
+from common import *
+def logged(c):
+    c.get("week"); return "/week" in c.url
+a = C(); a.post("login", {"email": "alex@test.bj", "password": "nouveau123"}, "login")
+thief = C(); thief.post("login", {"email": "alex@test.bj", "password": "nouveau123"}, "login")
+check(logged(a) and logged(thief), "deux appareils connectés")
+a.post("account", {"action": "password", "current_password": "nouveau123", "new_password": "autre1234", "new_password_confirm": "autre1234"}, "account")
+check("autres appareils ont été déconnectés" in a.html, "message après changement de mot de passe")
+check(logged(a), "l'appareil qui change le mot de passe reste connecté")
+check(not logged(thief), "l'autre appareil est déconnecté")
+thief.post("login", {"email": "alex@test.bj", "password": "nouveau123"}, "login")
+check(not logged(thief), "l'ancien mot de passe ne marche plus")
+# réinitialisation par email : tout le monde est déconnecté
+thief = C(); thief.post("login", {"email": "alex@test.bj", "password": "autre1234"}, "login")
+r = C(); r.post("forgot", {"email": "alex@test.bj"}, "forgot")
+link = last_link("reset"); r.get(link); r.post(link, {"password": "nouveau123", "password_confirm": "nouveau123"})
+check(not logged(thief) and not logged(a), "réinitialisation : toutes les sessions sont fermées")
+a = C(); a.post("login", {"email": "alex@test.bj", "password": "nouveau123"}, "login")
+check(logged(a), "reconnexion avec le nouveau mot de passe")
+b1 = C(); b1.post("login", {"email": "alex@test.bj", "password": "nouveau123"}, "login")
+b2 = C(); b2.post("login", {"email": "alex@test.bj", "password": "nouveau123"}, "login")
+check("Se déconnecter partout ailleurs" in b1.get("account"), "bouton présent dans Compte")
+b1.post("account", {"action": "logout_others"}, "account")
+check("autres appareils ont été déconnectés" in b1.html and logged(b1) and not logged(b2), "« Se déconnecter partout ailleurs » : cet appareil reste, les autres sortent")
+done()

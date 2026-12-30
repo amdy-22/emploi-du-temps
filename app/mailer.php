@@ -22,7 +22,8 @@ function send_mail(string $toEmail, string $toName, string $subject, string $htm
         'htmlContent' => $html,
         'textContent' => $text,
     ];
-    $ch = curl_init('https://api.brevo.com/v3/smtp/email');
+    // Adresse de l'API (modifiable pour les tests de bout en bout)
+    $ch = curl_init((string)config('mail.brevo_endpoint', 'https://api.brevo.com/v3/smtp/email'));
     curl_setopt_array($ch, [
         CURLOPT_POST           => true,
         CURLOPT_RETURNTRANSFER => true,

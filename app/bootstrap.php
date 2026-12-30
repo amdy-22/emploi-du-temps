@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 
-$configFile = __DIR__ . '/../config/config.php';
+// EDT_CONFIG : autre fichier de configuration (utilisé par les tests de bout en bout)
+$configFile = getenv('EDT_CONFIG') ?: __DIR__ . '/../config/config.php';
 if (!is_file($configFile)) {
     $configFile = __DIR__ . '/../config/config.example.php';
 }
