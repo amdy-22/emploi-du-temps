@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS users (
   disabled_at       DATETIME NULL,
   last_login_at     DATETIME NULL,
   ical_token_hash   CHAR(64) NULL,
+  session_version   INT UNSIGNED NOT NULL DEFAULT 0,
   created_at        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_users_email (email),
   UNIQUE KEY uq_users_ical (ical_token_hash)

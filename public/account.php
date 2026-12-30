@@ -46,8 +46,8 @@ if (is_post()) {
         } else {
             db()->prepare('UPDATE users SET password_hash = ? WHERE id = ?')
                 ->execute([password_hash($new, PASSWORD_DEFAULT), $uid]);
-            session_regenerate_id(true);
-            flash('success', 'Mot de passe modifié.');
+            logout_everywhere($uid, true);
+            flash('success', 'Mot de passe modifié. Vos autres appareils ont été déconnectés.');
         }
         redirect('account');
     }

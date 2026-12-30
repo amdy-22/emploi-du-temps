@@ -14,12 +14,14 @@ function current_user(): ?array
     if ($user === false) {
         $user = null;
         if (!empty($_SESSION['user_id'])) {
-            $st = db()->prepare('SELECT id, name, email, week_start_hour, week_end_hour, email_verified_at, is_admin, disabled_at
+            $st = db()->prepare('SELECT id, name, email, week_start_hour, week_end_hour, email_verified_at, is_admin, disabled_at, session_version
                                    FROM users WHERE id = ?');
             $st->execute([$_SESSION['user_id']]);
             $user = $st->fetch() ?: null;
-            // Compte désactivé, ou retiré de la liste des testeurs : on déconnecte
-            if (!$user || $user['disabled_at'] || !email_allowed($user['email'])) {
+            // Compte désactivé, retiré de la liste des testeurs, ou mot de passe changé
+            // depuis un autre appareil (version de session dépassée) : on déconnecte
+            if (!$user || $user['disabled_at'] || !email_allowed($user['email'])
+                || (int)($_SESSION['sv'] ?? 0) !== (int)$user['session_version']) {
                 $user = null;
                 unset($_SESSION['user_id']);
             }
@@ -52,8 +54,26 @@ function login_user(int $id): void
 {
     session_regenerate_id(true);
     $_SESSION['user_id'] = $id;
+    $st = db()->prepare('SELECT session_version FROM users WHERE id = ?');
+    $st->execute([$id]);
+    $_SESSION['sv'] = (int)$st->fetchColumn();
     unset($_SESSION['csrf']);
     db()->prepare('UPDATE users SET last_login_at = NOW() WHERE id = ?')->execute([$id]);
+}
+
+/**
+ * Déconnecte toutes les sessions ouvertes du compte (autres navigateurs, téléphones...).
+ * Avec $keepCurrent, la session en cours reste connectée.
+ */
+function logout_everywhere(int $uid, bool $keepCurrent = false): void
+{
+    db()->prepare('UPDATE users SET session_version = session_version + 1 WHERE id = ?')->execute([$uid]);
+    if ($keepCurrent) {
+        $st = db()->prepare('SELECT session_version FROM users WHERE id = ?');
+        $st->execute([$uid]);
+        session_regenerate_id(true);
+        $_SESSION['sv'] = (int)$st->fetchColumn();
+    }
 }
 
 function logout_user(): void

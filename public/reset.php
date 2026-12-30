@@ -17,6 +17,7 @@ if ($token && is_post()) {
         db()->prepare('UPDATE users SET password_hash = ? WHERE id = ?')
             ->execute([password_hash($pass, PASSWORD_DEFAULT), $token['user_id']]);
         consume_token((int)$token['id']);
+        logout_everywhere((int)$token['user_id']);
         // Ouvrir le lien prouve l'accès à la boîte mail : on peut valider l'adresse
         db()->prepare('UPDATE users SET email_verified_at = COALESCE(email_verified_at, NOW()) WHERE id = ?')
             ->execute([$token['user_id']]);
