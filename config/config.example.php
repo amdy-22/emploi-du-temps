@@ -27,6 +27,14 @@ return [
         // Affiche les erreurs PHP détaillées (à désactiver en production)
         'debug' => false,
     ],
+    'push' => [
+        // Notifications sur téléphone et ordinateur (Web Push). Laisser vide pour les désactiver.
+        // Générer les clés UNE fois : php cron/vapid-keys.php, puis coller le résultat ici.
+        'public_key'  => '',
+        'private_key' => '',
+        // Contact transmis aux services de notification (Google, Apple, Mozilla)
+        'subject'     => 'mailto:votre@email.com',
+    ],
     'mail' => [
         // Clé API Brevo (https://app.brevo.com > SMTP & API > Clés API).
         // Vide = les emails sont écrits dans storage/mail.log (pratique en local).
