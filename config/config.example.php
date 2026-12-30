@@ -19,6 +19,9 @@ return [
         'source_url' => 'https://github.com/amdy-22/emploi-du-temps',
         // Mettre à false pour fermer les inscriptions publiques
         'registration_open' => true,
+        // Accès réservé à une liste d'adresses (phase de test). Vide = tout le monde.
+        // Ex. : ['alexamdy22@gmail.com', 'collegue@moov-africa.bj']
+        'allowed_emails' => [],
         // Exiger la confirmation de l'adresse email avant de pouvoir se connecter
         'require_email_verification' => true,
         // Affiche les erreurs PHP détaillées (à désactiver en production)

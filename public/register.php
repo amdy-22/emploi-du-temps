@@ -20,6 +20,10 @@ if ($open && is_post()) {
     if (!is_string($pass) || strlen($pass) < 8) $errors['password'] = 'Le mot de passe doit contenir au moins 8 caractères.';
     elseif ($pass !== $pass2) $errors['password_confirm'] = 'Les mots de passe ne correspondent pas.';
 
+    if (!$errors && !email_allowed($email)) {
+        $errors['email'] = "Ce service est en phase de test : l'inscription est réservée à quelques utilisateurs.";
+    }
+
     if (!$errors) {
         $st = db()->prepare('SELECT 1 FROM users WHERE email = ?');
         $st->execute([$email]);
@@ -62,6 +66,9 @@ render_header('Créer un compte');
   <div class="flash flash-info">Les inscriptions sont fermées pour le moment.</div>
 <?php else: ?>
   <p class="muted">Créez votre compte et organisez votre semaine.</p>
+  <?php if (access_restricted()): ?>
+    <div class="flash flash-info">Phase de test : l'inscription est réservée aux testeurs invités.</div>
+  <?php endif; ?>
   <form method="post" novalidate>
     <?= csrf_field() ?>
     <label>Nom

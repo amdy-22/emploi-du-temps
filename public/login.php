@@ -21,7 +21,9 @@ if (is_post()) {
 
         if ($u && is_string($pass) && password_verify($pass, $u['password_hash'])) {
             clear_attempts($email);
-            if ($u['disabled_at']) {
+            if (!email_allowed($email)) {
+                $error = "Ce service est en phase de test : l'accès est réservé à quelques utilisateurs.";
+            } elseif ($u['disabled_at']) {
                 $error = 'Ce compte a été désactivé. Contactez l\'administrateur du site.';
             } elseif (!$u['email_verified_at'] && verification_required()) {
                 $unverified = true;

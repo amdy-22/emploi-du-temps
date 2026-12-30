@@ -9,9 +9,10 @@ if (isset($_GET['feed'])) {
     $token = (string)$_GET['feed'];
     $user = null;
     if (preg_match('/^[a-f0-9]{64}$/', $token)) {
-        $st = db()->prepare('SELECT id, name FROM users WHERE ical_token_hash = ? AND disabled_at IS NULL');
+        $st = db()->prepare('SELECT id, name, email FROM users WHERE ical_token_hash = ? AND disabled_at IS NULL');
         $st->execute([hash('sha256', $token)]);
         $user = $st->fetch() ?: null;
+        if ($user && !email_allowed($user['email'])) $user = null;
     }
     if (!$user) {
         http_response_code(404);

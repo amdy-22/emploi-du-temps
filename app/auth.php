@@ -18,7 +18,8 @@ function current_user(): ?array
                                    FROM users WHERE id = ?');
             $st->execute([$_SESSION['user_id']]);
             $user = $st->fetch() ?: null;
-            if (!$user || $user['disabled_at']) {
+            // Compte désactivé, ou retiré de la liste des testeurs : on déconnecte
+            if (!$user || $user['disabled_at'] || !email_allowed($user['email'])) {
                 $user = null;
                 unset($_SESSION['user_id']);
             }
@@ -61,6 +62,19 @@ function logout_user(): void
     // La session reste ouverte pour pouvoir afficher un message flash ensuite.
     $_SESSION = [];
     session_regenerate_id(true);
+}
+
+/** Liste des testeurs autorisés (config app.allowed_emails). Liste vide = tout le monde. */
+function email_allowed(string $email): bool
+{
+    $list = array_map(fn($e) => mb_strtolower(trim((string)$e)), (array)config('app.allowed_emails', []));
+    $list = array_filter($list);
+    return !$list || in_array(mb_strtolower(trim($email)), $list, true);
+}
+
+function access_restricted(): bool
+{
+    return (bool)array_filter((array)config('app.allowed_emails', []));
 }
 
 function verification_required(): bool
@@ -180,7 +194,7 @@ function user_from_api_token(string $token): ?array
                           WHERE t.token_hash = ?');
     $st->execute([hash('sha256', $token)]);
     $u = $st->fetch();
-    if (!$u || $u['disabled_at']) return null;
+    if (!$u || $u['disabled_at'] || !email_allowed($u['email'])) return null;
     db()->prepare('UPDATE api_tokens SET last_used_at = NOW() WHERE id = ?')->execute([$u['token_id']]);
     return $u;
 }
