@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 /**
  * Routeur pour le serveur de développement PHP (adresses sans .php, API) :
  *   php -S localhost:8000 -t public public/router.php

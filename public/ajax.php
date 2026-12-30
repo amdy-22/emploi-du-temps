@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 // Point d'entrée AJAX de l'interface (session + jeton CSRF dans l'en-tête X-CSRF-Token)
 require __DIR__ . '/../app/bootstrap.php';
 

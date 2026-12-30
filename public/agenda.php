@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 // Agenda façon application mobile : en-tête du mois, onglets, programme du jour choisi
 require __DIR__ . '/../app/bootstrap.php';
 $user = require_login();

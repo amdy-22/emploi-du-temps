@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 // Copie les créneaux ponctuels de la semaine affichée vers la semaine suivante
 require __DIR__ . '/../app/bootstrap.php';
 $user = require_login();

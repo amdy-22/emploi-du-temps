@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 /**
  * API JSON v1. Authentification : en-tête "Authorization: Bearer edt_xxx" (clé créée dans Compte).
  *

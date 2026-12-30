@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 // Exporte toutes les données de l'utilisateur connecté dans un fichier JSON
 require __DIR__ . '/../app/bootstrap.php';
 $user = require_login();

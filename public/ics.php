@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 // Export iCalendar (.ics) :
 //  - ics?date=AAAA-MM-JJ : semaine affichée (utilisateur connecté)
 //  - ics?feed=JETON      : lien d'abonnement pour Google Agenda / Outlook / iPhone (sans connexion)
