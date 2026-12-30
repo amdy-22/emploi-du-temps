@@ -39,11 +39,14 @@ mysql -h mysql-winfiol.alwaysdata.net -u winfiol_edt_user -p winfiol_edt < plann
 
 Ou dans phpMyAdmin : sélectionnez la base, onglet **Importer**, fichier `sql/schema.sql`.
 
-Base déjà créée avant l'arrivée des notifications ? Ajoutez seulement la nouvelle table, une fois :
+Base créée avant une mise à jour ? Appliquez seulement les migrations manquantes, chacune une fois :
 
 ```bash
-mysql -h mysql-winfiol.alwaysdata.net -u winfiol_edt_user -p winfiol_edt < planning/sql/migration_v4.sql
+mysql -h mysql-winfiol.alwaysdata.net -u winfiol_edt_user -p winfiol_edt < planning/sql/migration_v4.sql   # notifications
+mysql -h mysql-winfiol.alwaysdata.net -u winfiol_edt_user -p winfiol_edt < planning/sql/migration_v5.sql   # sécurité des comptes
 ```
+
+L'application envoie l'en-tête HSTS en HTTPS : il vaut pour tout `winfiol.alwaysdata.net`, WinFiol compris, que le navigateur ouvrira toujours en HTTPS. Pour l'éviter, mettez `'hsts' => false` dans la partie `'app'` de `config/config.php`.
 
 ## 4. Configurer
 

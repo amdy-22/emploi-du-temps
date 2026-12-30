@@ -62,6 +62,9 @@ Toute personne qui a l'URL peut créer un compte. Chaque utilisateur ne voit que
 - En-têtes de sécurité : `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`
 - Cookie de session `HttpOnly`, `SameSite=Lax`, `Secure` en HTTPS. Les pages gardées pour le hors ligne sont effacées à la déconnexion
 - `app/`, `config/`, `sql/`, `cron/`, `storage/` hors de la racine web, et bloqués par `.htaccess`
+- Changer ou réinitialiser son mot de passe **déconnecte les autres appareils** ; bouton « Se déconnecter partout ailleurs » dans Compte
+- Emails de réinitialisation et de confirmation limités **en base** : 1 par minute et 5 par heure vers une adresse, 20 par heure depuis une IP
+- En-têtes `Content-Security-Policy` (aucun script hors des fichiers du site), `Strict-Transport-Security` en HTTPS (désactivable : `app.hsts`), version de PHP masquée
 
 ## Installation
 
@@ -82,6 +85,12 @@ Les comptes existants sont marqués comme vérifiés, pour ne bloquer personne. 
 Pour le lien d'abonnement iCal, **une seule fois** :
 ```bash
 mysql -u root -p emploi_du_temps < sql/migration_v3.sql
+```
+
+### Mise à jour pour la sécurité des comptes (v5)
+Déconnexion des autres appareils, limite d'envoi des emails, suivi du cron. **Une seule fois** :
+```bash
+mysql -u root -p emploi_du_temps < sql/migration_v5.sql
 ```
 
 ### Mise à jour pour les notifications (v4)
@@ -127,7 +136,7 @@ L'application détecte si la réécriture d'URL fonctionne (le `.htaccess` ou `r
 ```
 */5 * * * * php /chemin/vers/emploi-du-temps/cron/reminders.php
 ```
-Sur AlwaysData : *Avancé > Tâches planifiées*, type « Commande ». Un rappel n'est jamais envoyé deux fois.
+Sur AlwaysData : *Avancé > Tâches planifiées*, type « Commande ». Un rappel n'est jamais envoyé deux fois. La page **Admin** affiche l'heure du dernier passage et une alerte rouge s'il date de plus de 15 minutes.
 
 ### Notifications (Web Push)
 Les rappels arrivent aussi en notification, même application fermée. Sans dépendance : le chiffrement (RFC 8291)
