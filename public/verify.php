@@ -8,11 +8,11 @@ if (is_post()) {
     if ($uid) {
         $st = db()->prepare('SELECT id, name, email FROM users WHERE id = ? AND email_verified_at IS NULL');
         $st->execute([$uid]);
-        if (($u = $st->fetch()) && mail_rate_ok('verify')) {
+        if (($u = $st->fetch()) && mail_throttle_ok('verify', $u['email'])) {
             send_verification_email($u);
             flash('success', 'Un nouvel email de confirmation a été envoyé à ' . $u['email'] . '.');
         } elseif ($u) {
-            flash('info', 'Patientez une minute avant de demander un nouvel email.');
+            flash('info', 'Un email vient déjà d\'être envoyé. Patientez quelques minutes avant d\'en demander un nouveau.');
         }
     }
     redirect('login');

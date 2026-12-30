@@ -152,3 +152,13 @@ CREATE TABLE IF NOT EXISTS login_attempts (
   KEY idx_attempts (email, attempted_at),
   KEY idx_attempts_ip (ip, attempted_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS email_throttle (
+  id      INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  kind    VARCHAR(20) NOT NULL,
+  email   VARCHAR(190) NOT NULL,
+  ip      VARCHAR(45) NOT NULL,
+  sent_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_throttle_email (kind, email, sent_at),
+  KEY idx_throttle_ip (ip, sent_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

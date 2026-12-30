@@ -40,7 +40,11 @@ if ($open && is_post()) {
         $pdo->commit();
 
         if (verification_required()) {
-            send_verification_email(['id' => $uid, 'name' => $name, 'email' => $email]);
+            // Compté dans la limite d'envoi : au-delà (trop d'inscriptions depuis cette IP), pas d'email ;
+            // l'utilisateur en redemandera un depuis la page de connexion.
+            if (mail_throttle_ok('verify', $email)) {
+                send_verification_email(['id' => $uid, 'name' => $name, 'email' => $email]);
+            }
             $_SESSION['pending_verify'] = $uid;
             $sent = true;
         } else {

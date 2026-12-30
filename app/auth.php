@@ -187,12 +187,33 @@ function send_reset_email(array $user): bool
     return send_mail($user['email'], $user['name'], 'Réinitialisation de votre mot de passe', $html, $text);
 }
 
-/** Limite simple pour les renvois d'email (1 par minute et par session). */
-function mail_rate_ok(string $key): bool
+const MAIL_PER_ADDRESS_HOUR = 5;    // emails d'un même type vers une même adresse, par heure
+const MAIL_PER_IP_HOUR      = 20;   // tous emails confondus depuis une même IP, par heure
+
+/**
+ * Limite d'envoi des emails, enregistrée en base (et non dans la session, qu'il suffit
+ * de ne pas renvoyer pour la contourner) : 1 par minute et MAIL_PER_ADDRESS_HOUR par heure
+ * vers une même adresse, MAIL_PER_IP_HOUR par heure depuis une même IP.
+ * Retourne true et enregistre l'envoi s'il est autorisé.
+ */
+function mail_throttle_ok(string $kind, string $email): bool
 {
-    $last = $_SESSION['mail_rate'][$key] ?? 0;
-    if (time() - $last < 60) return false;
-    $_SESSION['mail_rate'][$key] = time();
+    $email = mb_strtolower(trim($email));
+    $st = db()->prepare('SELECT
+            SUM(sent_at > NOW() - INTERVAL 1 MINUTE), COUNT(*)
+          FROM email_throttle WHERE kind = ? AND email = ? AND sent_at > NOW() - INTERVAL 1 HOUR');
+    $st->execute([$kind, $email]);
+    [$lastMinute, $lastHour] = array_map('intval', $st->fetch(PDO::FETCH_NUM));
+    if ($lastMinute > 0 || $lastHour >= MAIL_PER_ADDRESS_HOUR) return false;
+
+    $st = db()->prepare('SELECT COUNT(*) FROM email_throttle WHERE ip = ? AND sent_at > NOW() - INTERVAL 1 HOUR');
+    $st->execute([client_ip()]);
+    if ((int)$st->fetchColumn() >= MAIL_PER_IP_HOUR) return false;
+
+    db()->prepare('INSERT INTO email_throttle (kind, email, ip) VALUES (?, ?, ?)')->execute([$kind, $email, client_ip()]);
+    if (random_int(1, 50) === 1) {
+        db()->exec('DELETE FROM email_throttle WHERE sent_at < NOW() - INTERVAL 1 DAY');
+    }
     return true;
 }
 

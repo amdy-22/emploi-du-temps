@@ -8,7 +8,7 @@ $email = '';
 if (is_post()) {
     csrf_check();
     $email = mb_strtolower(input('email'));
-    if (filter_var($email, FILTER_VALIDATE_EMAIL) && mail_rate_ok('reset')) {
+    if (filter_var($email, FILTER_VALIDATE_EMAIL) && mail_throttle_ok('reset', $email)) {
         $st = db()->prepare('SELECT id, name, email FROM users WHERE email = ? AND disabled_at IS NULL');
         $st->execute([$email]);
         if ($u = $st->fetch()) {
