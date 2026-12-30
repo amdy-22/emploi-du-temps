@@ -362,7 +362,7 @@ function layout_day(array $segments): array
     if ($cur) $clusters[] = $cur;
 
     $out = [];
-    foreach ($clusters as $cluster) {
+    foreach ($clusters as $ci => $cluster) {
         $laneEnds = [];
         foreach ($cluster as $i => $s) {
             $lane = null;
@@ -375,10 +375,45 @@ function layout_day(array $segments): array
         }
         foreach ($cluster as $s) {
             $s['lanes'] = count($laneEnds);
+            $s['cluster'] = $ci;
             $out[] = $s;
         }
     }
     return $out;
+}
+
+/**
+ * Limite le nombre de colonnes côte à côte (résultat de layout_day) : au-delà de $max,
+ * les créneaux des dernières colonnes sont remplacés par un badge « +N » qui ouvre la vue Jour.
+ * Retourne [segments affichés, badges] ; un badge = ['lane', 'lanes', 'seg_start', 'seg_end', 'count'].
+ */
+function collapse_lanes(array $segments, int $max): array
+{
+    $byCluster = [];
+    foreach ($segments as $s) $byCluster[$s['cluster'] ?? 0][] = $s;
+    $shown = [];
+    $badges = [];
+    foreach ($byCluster as $list) {
+        if (($list[0]['lanes'] ?? 1) <= $max) {
+            array_push($shown, ...$list);
+            continue;
+        }
+        $hidden = [];
+        foreach ($list as $s) {
+            if ($s['lane'] < $max - 1) {
+                $s['lanes'] = $max;
+                $shown[] = $s;
+            } else {
+                $hidden[] = $s;
+            }
+        }
+        $badges[] = [
+            'lane' => $max - 1, 'lanes' => $max, 'count' => count($hidden),
+            'seg_start' => min(array_column($hidden, 'seg_start')),
+            'seg_end' => max(array_column($hidden, 'seg_end')),
+        ];
+    }
+    return [$shown, $badges];
 }
 
 /* ======================================================================

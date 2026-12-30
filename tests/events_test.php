@@ -71,3 +71,25 @@ test('un créneau qui commence à la fin d\'un autre ne le chevauche pas', funct
 test('libellé de répétition', function () {
     eq('Une semaine sur deux : Mar, Jeu', recurrence_label(ev(['recurrence' => 'weekly', 'weekdays' => '2,4', 'week_interval' => 2])));
 });
+
+test('collapse_lanes : au-delà de 3 colonnes, un badge « +N »', function () {
+    $seg = fn(int $a, int $b) => ['seg_start' => $a, 'seg_end' => $b];
+    // 5 créneaux qui se chevauchent tous entre 9h et 10h, puis un seul à 14h
+    $day = layout_day([$seg(540, 600), $seg(540, 600), $seg(545, 600), $seg(550, 610), $seg(555, 620), $seg(840, 900)]);
+    eq(5, $day[0]['lanes']);
+    [$shown, $badges] = collapse_lanes($day, 3);
+    eq(3, count($shown), '2 créneaux du groupe + celui de 14h');
+    eq(1, count($badges));
+    eq(3, $badges[0]['count']);
+    eq(2, $badges[0]['lane']);
+    eq(550 > 0 && $badges[0]['seg_start'] === 545, true, 'le badge commence au premier créneau masqué');
+    eq(620, $badges[0]['seg_end']);
+    foreach ($shown as $s) eq(true, $s['lanes'] <= 3);
+});
+
+test('collapse_lanes : rien ne change jusqu\'à 3 colonnes', function () {
+    $day = layout_day([['seg_start' => 540, 'seg_end' => 600], ['seg_start' => 540, 'seg_end' => 600], ['seg_start' => 550, 'seg_end' => 600]]);
+    [$shown, $badges] = collapse_lanes($day, 3);
+    eq(3, count($shown));
+    eq([], $badges);
+});

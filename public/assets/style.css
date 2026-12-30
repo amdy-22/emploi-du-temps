@@ -629,3 +629,9 @@ details.task-group[open] > summary { margin-bottom: .75rem; }
   .tools-menu-panel { left: 0; right: auto; width: min(100%, 18rem); }
 }
 
+/* Badge « +N » : créneaux masqués quand trop se chevauchent */
+.ev-more { position: absolute; z-index: 2; border-radius: 6px; display: flex; align-items: flex-start; justify-content: center; padding-top: 4px;
+  font-weight: 700; font-size: .8rem; color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  border: 1px dashed color-mix(in srgb, var(--primary) 45%, transparent); }
+.ev-more:hover { background: color-mix(in srgb, var(--primary) 20%, var(--card)); }
+@media print { .ev-more { display: none; } }

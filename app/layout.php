@@ -193,7 +193,18 @@ function render_time_grid(array $days, array $byDay, array $user, array $taskCou
              href="<?= url('event') ?>?date=<?= e($k) ?>&amp;start=<?= sprintf('%02d:00', $h) ?>"
              title="Ajouter un créneau le <?= e(date_fr($d)) ?> à <?= $h ?>h" aria-label="Ajouter à <?= $h ?>h"></a>
         <?php endfor; ?>
-        <?php foreach (layout_day($byDay[$k] ?? []) as $s):
+        <?php
+            // Trop de créneaux côte à côte : 3 colonnes au plus en semaine, 6 en vue Jour, puis « +N »
+            [$segs, $moreBadges] = collapse_lanes(layout_day($byDay[$k] ?? []), $cols === 1 ? 6 : 3);
+            foreach ($moreBadges as $b):
+                $bs = max($b['seg_start'], $startH * 60);
+                $be = max($bs + 30, min($b['seg_end'], $endH * 60));
+                $bw = 100 / $b['lanes']; ?>
+          <a class="ev-more" href="<?= url('day') ?>?date=<?= e($k) ?>"
+             style="top: <?= ($bs - $startH * 60) / 60 * HOUR_PX ?>px; height: <?= max(22, ($be - $bs) / 60 * HOUR_PX - 2) ?>px; left: calc(<?= $b['lane'] * $bw ?>% + 2px); width: calc(<?= $bw ?>% - 4px)"
+             title="<?= $b['count'] ?> autre(s) créneau(x) à cette heure : ouvrir la journée">+<?= $b['count'] ?></a>
+        <?php endforeach; ?>
+        <?php foreach ($segs as $s):
             // Partie visible du segment dans la plage affichée
             $vs = max($s['seg_start'], $startH * 60);
             $ve = min($s['seg_end'], $endH * 60);
