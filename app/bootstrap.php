@@ -30,9 +30,12 @@ db()->exec("SET time_zone = '" . (new DateTimeImmutable())->format('P') . "'");
 if (PHP_SAPI !== 'cli' && !defined('NO_SESSION')) {
     $secure = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
     session_name('EDTSESSID');
+    // Cookie limité au dossier de l'application (ex. /planning/public/) : il ne se mélange pas
+    // avec ceux d'une autre application du même domaine (WinFiol...).
+    $cookiePath = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/') . '/';
     session_set_cookie_params([
         'lifetime' => 0,
-        'path'     => '/',
+        'path'     => $cookiePath,
         'httponly' => true,
         'secure'   => $secure,
         'samesite' => 'Lax',
