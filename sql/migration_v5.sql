@@ -15,3 +15,10 @@ CREATE TABLE IF NOT EXISTS email_throttle (
   KEY idx_throttle_email (kind, email, sent_at),
   KEY idx_throttle_ip (ip, sent_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Suivi des tâches planifiées (dernier passage du cron des rappels)
+CREATE TABLE IF NOT EXISTS app_state (
+  name       VARCHAR(50) PRIMARY KEY,
+  value      VARCHAR(255) NOT NULL DEFAULT '',
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

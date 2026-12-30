@@ -73,4 +73,10 @@ foreach ($occs as $o) {
 // Nettoyage du journal
 db()->exec('DELETE FROM reminder_log WHERE occ_date < CURDATE() - INTERVAL 7 DAY');
 
-echo date('Y-m-d H:i:s') . " : $sent email(s) de rappel, $notified notification(s)\n";
+$summary = "$sent email(s) de rappel, $notified notification(s)";
+// Trace du passage, affichée dans l'administration : on voit tout de suite si le cron s'est arrêté
+db()->prepare('INSERT INTO app_state (name, value, updated_at) VALUES (?, ?, NOW())
+               ON DUPLICATE KEY UPDATE value = VALUES(value), updated_at = NOW()')
+    ->execute(['cron_reminders', $summary]);
+
+echo date('Y-m-d H:i:s') . " : $summary\n";

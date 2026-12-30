@@ -72,6 +72,11 @@ $st = db()->prepare(
 $st->execute($params);
 $users = $st->fetchAll();
 
+// Dernier passage du cron des rappels (prévu toutes les 5 minutes)
+$cron = db()->query("SELECT value, updated_at, TIMESTAMPDIFF(MINUTE, updated_at, NOW()) AS ago
+                       FROM app_state WHERE name = 'cron_reminders'")->fetch() ?: null;
+$cronLate = !$cron || (int)$cron['ago'] > 15;
+
 $fmt = fn(?string $dt) => $dt ? date_short(new DateTimeImmutable($dt)) . ' ' . substr($dt, 0, 4) : '–';
 
 render_header('Administration', $user, 'admin');
@@ -79,6 +84,18 @@ render_header('Administration', $user, 'admin');
 <div class="page-head">
   <h1>Administration</h1>
   <p class="muted">Vue d'ensemble des comptes. Le contenu des emplois du temps reste privé.</p>
+</div>
+
+<div class="flash <?= $cronLate ? 'flash-error' : 'flash-success' ?> cron-status" role="status">
+  <?php if (!$cron): ?>
+    <strong>Rappels : le cron n'est jamais passé.</strong> Aucun rappel ne part. Créez la tâche planifiée
+    <code>php <?= e(dirname(__DIR__)) ?>/cron/reminders.php</code> toutes les 5 minutes.
+  <?php elseif ($cronLate): ?>
+    <strong>Rappels : le cron ne tourne plus</strong> depuis <?= e((int)$cron['ago'] >= 2880 ? intdiv((int)$cron['ago'], 1440) . ' jours' : duration_label((int)$cron['ago'])) ?> (dernier passage le <?= e(date('d/m à H:i', strtotime($cron['updated_at']))) ?>).
+    Les rappels ne partent pas : vérifiez la tâche planifiée.
+  <?php else: ?>
+    Rappels : dernier passage du cron il y a <?= (int)$cron['ago'] ?> min (<?= e($cron['value']) ?>).
+  <?php endif; ?>
 </div>
 
 <div class="stat-cards">
