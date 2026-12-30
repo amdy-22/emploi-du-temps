@@ -65,6 +65,9 @@ Toute personne qui a l'URL peut créer un compte. Chaque utilisateur ne voit que
 - Changer ou réinitialiser son mot de passe **déconnecte les autres appareils** ; bouton « Se déconnecter partout ailleurs » dans Compte
 - Emails de réinitialisation et de confirmation limités **en base** : 1 par minute et 5 par heure vers une adresse, 20 par heure depuis une IP
 - En-têtes `Content-Security-Policy` (aucun script hors des fichiers du site), `Strict-Transport-Security` en HTTPS (désactivable : `app.hsts`), version de PHP masquée
+- Quotas par compte (20 000 créneaux, 5 000 tâches, 200 catégories ; réglables : `quotas`) et API limitée à 120 requêtes par minute et par clé (`api.rate_per_minute`)
+- Fichiers Excel vérifiés avant lecture (taille décompressée, colonnes, lignes) ; mots de passe de 8 caractères à 72 octets
+- Page **Vos données** (lien en pied de page) : ce qui est conservé, combien de temps, export et suppression ; adresse de contact facultative `app.contact_email`
 
 ## Installation
 
@@ -74,30 +77,15 @@ mysql -u root -p -e "CREATE DATABASE emploi_du_temps CHARACTER SET utf8mb4 COLLA
 mysql -u root -p emploi_du_temps < sql/schema.sql
 ```
 
-### Mise à jour depuis la v1 (base existante)
-Faites d'abord une sauvegarde (phpMyAdmin > Exporter), puis **une seule fois** :
+### Mise à jour (toutes versions)
+Après chaque `git pull` :
 ```bash
-mysql -u root -p emploi_du_temps < sql/migration_v2.sql
+php cron/backup.php     # sauvegarde avant de toucher à la base
+php cron/migrate.php    # applique seulement les sql/migration_vN.sql manquantes
 ```
-Les comptes existants sont marqués comme vérifiés, pour ne bloquer personne. Toutes les données sont conservées.
+`migrate.php` reconnaît la version d'une base installée avant son arrivée, puis note dans la table `schema_version` ce qui a été fait : on peut le relancer sans risque (« Base déjà à jour »). La page **Admin** affiche une alerte si la base est en retard sur le code.
 
-### Mise à jour depuis la v2
-Pour le lien d'abonnement iCal, **une seule fois** :
-```bash
-mysql -u root -p emploi_du_temps < sql/migration_v3.sql
-```
-
-### Mise à jour pour la sécurité des comptes (v5)
-Déconnexion des autres appareils, limite d'envoi des emails, suivi du cron. **Une seule fois** :
-```bash
-mysql -u root -p emploi_du_temps < sql/migration_v5.sql
-```
-
-### Mise à jour pour les notifications (v4)
-Pour la table des appareils abonnés, **une seule fois** :
-```bash
-mysql -u root -p emploi_du_temps < sql/migration_v4.sql
-```
+Les fichiers `sql/migration_v2.sql` à `v6.sql` restent utilisables à la main (phpMyAdmin), chacun une seule fois et dans l'ordre. Depuis la v1, les comptes existants sont marqués comme vérifiés pour ne bloquer personne ; toutes les données sont conservées.
 
 ### Configuration
 Copiez `config/config.example.php` en `config/config.php` et renseignez :
@@ -131,6 +119,21 @@ L'application détecte si la réécriture d'URL fonctionne (le `.htaccess` ou `r
 - **active** : liens propres (`/week`, `/event?id=3`), les anciennes adresses en `.php` sont redirigées ;
 - **inactive** (`php -S` sans `router.php`, `rewrite_module` désactivé, `.htaccess` ignoré...) : l'application génère automatiquement des liens en `.php` (`/week.php`) et **tout fonctionne quand même**. L'API est alors à l'adresse `api.php/v1/...` au lieu de `api/v1/...`.
 
+### Tâches planifiées (cron)
+| Commande | Fréquence | Rôle |
+| --- | --- | --- |
+| `php cron/reminders.php` | toutes les 5 minutes | rappels (email + notification), nettoyage des journaux |
+| `php cron/backup.php` | une fois par jour | sauvegarde de la base dans `storage/backups/` (14 gardées) |
+
+La page **Admin** affiche le dernier passage de chacune.
+
+### Sauvegarde et restauration
+`php cron/backup.php` écrit un fichier `storage/backups/edt-AAAAMMJJ-HHMMSS.sql.gz` (sans dépendance à `mysqldump`). Pour restaurer :
+```bash
+gunzip -c storage/backups/edt-20261230-030000.sql.gz | mysql -h HOTE -u UTILISATEUR -p NOM_DE_LA_BASE
+```
+Faites un essai de restauration une fois, sur une base vide (`CREATE DATABASE essai ...`), pour être sûr que tout revient.
+
 ### Rappels (cron)
 À lancer toutes les 5 minutes :
 ```
@@ -162,7 +165,15 @@ Des tests automatisés vérifient les fonctions sensibles : répétitions et sem
 php tests/run.php
 ```
 
-Sur GitHub, ils se lancent tout seuls à chaque push, sur PHP 8.1, 8.2 et 8.3 (onglet **Actions**, fichier `.github/workflows/tests.yml`).
+**Tests de bout en bout** : l'application complète tourne sur une base de test, et plus d'une centaine de vérifications la parcourent comme un utilisateur (inscription, conflits, glisser-déposer, import, API, cloisonnement entre comptes, sessions, limites, journal, notifications chiffrées, toutes les pages) :
+
+```bash
+bash tests/e2e/run.sh
+```
+
+Prérequis : MariaDB ou MySQL, Python 3 avec `pip install cryptography`. La base de test `edt_e2e` est **effacée** à chaque lancement (jamais votre base) et la configuration de test est un fichier à part : votre `config/config.php` n'est pas touché. Options : `E2E_MYSQL="mysql -uroot -pMOTDEPASSE"`, `E2E_DB_USER`, `E2E_DB_PASS`, `E2E_PORT`.
+
+Sur GitHub, les deux se lancent tout seuls à chaque push : tests unitaires sur PHP 8.1, 8.2 et 8.3, tests de bout en bout avec MariaDB (onglet **Actions**, fichier `.github/workflows/tests.yml`).
 
 ## Import CSV / Excel
 
@@ -233,6 +244,9 @@ emploi-du-temps/
 │   └── assets/            style.css, app.js, icônes
 ├── cron/reminders.php     Rappels (notification + email)
 ├── cron/vapid-keys.php    Génère les clés des notifications
+├── cron/migrate.php       Met la base à jour
+├── cron/backup.php        Sauvegarde de la base
+├── cron/push-test.php     Diagnostic des notifications
 ├── sql/schema.sql         Nouvelle installation
 ├── sql/migration_v2.sql   Mise à jour v1 -> v2
 └── storage/               Journal des emails en local

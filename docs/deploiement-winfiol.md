@@ -39,11 +39,12 @@ mysql -h mysql-winfiol.alwaysdata.net -u winfiol_edt_user -p winfiol_edt < plann
 
 Ou dans phpMyAdmin : sélectionnez la base, onglet **Importer**, fichier `sql/schema.sql`.
 
-Base créée avant une mise à jour ? Appliquez seulement les migrations manquantes, chacune une fois :
+Base créée avant une mise à jour ? Après chaque `git pull`, depuis le dossier du module :
 
 ```bash
-mysql -h mysql-winfiol.alwaysdata.net -u winfiol_edt_user -p winfiol_edt < planning/sql/migration_v4.sql   # notifications
-mysql -h mysql-winfiol.alwaysdata.net -u winfiol_edt_user -p winfiol_edt < planning/sql/migration_v5.sql   # sécurité des comptes
+cd ~/www/planning
+php cron/backup.php     # sauvegarde d'abord
+php cron/migrate.php    # applique seulement les migrations manquantes
 ```
 
 L'application envoie l'en-tête HSTS en HTTPS : il vaut pour tout `winfiol.alwaysdata.net`, WinFiol compris, que le navigateur ouvrira toujours en HTTPS. Pour l'éviter, mettez `'hsts' => false` dans la partie `'app'` de `config/config.php`.
@@ -129,11 +130,14 @@ php cron/vapid-keys.php
 Copiez le bloc `'push' => [...]` affiché à la place de la ligne `'push'` de `config/config.php`.
 Ne régénérez pas ces clés ensuite : les appareils déjà abonnés ne recevraient plus rien.
 
-**La tâche planifiée** : AlwaysData, **Avancé > Tâches planifiées > Ajouter**, type **Commande**, toutes les 5 minutes :
+**Les tâches planifiées** : AlwaysData, **Avancé > Tâches planifiées > Ajouter**, type **Commande** :
 
-```bash
-php ~/www/planning/cron/reminders.php
-```
+| Commande | Fréquence |
+| --- | --- |
+| `php ~/www/planning/cron/reminders.php` | toutes les 5 minutes |
+| `php ~/www/planning/cron/backup.php` | une fois par jour (la nuit) |
+
+La page Admin du module affiche le dernier passage de chacune.
 
 Chaque testeur active ensuite les notifications dans **Compte > Notifications** sur chacun de ses appareils.
 Sur iPhone, il faut d'abord ajouter le site à l'écran d'accueil et l'ouvrir depuis l'icône.
