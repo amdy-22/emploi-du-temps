@@ -349,6 +349,88 @@
     });
   }
 
+  /* ---------- Notifications (Web Push) : page Compte ---------- */
+  var pushBox = $('.push-box');
+  if (pushBox) {
+    var statusEl = $('.push-status', pushBox);
+    var btn = function (name) { return $('[data-push="' + name + '"]', pushBox); };
+    var post = function (action, payload) {
+      return fetch((document.body.dataset.ajax || 'ajax') + '?action=' + action, {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+        body: JSON.stringify(payload || {})
+      }).then(function (r) { return r.json(); });
+    };
+    var keyBytes = function (b64) {
+      var s = (b64 + '='.repeat((4 - b64.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+      var raw = atob(s), out = new Uint8Array(raw.length);
+      for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+      return out;
+    };
+    var show = function (state, text) {
+      statusEl.textContent = text;
+      btn('on').hidden = state !== 'off';
+      btn('test').hidden = btn('off').hidden = state !== 'on';
+    };
+    var refresh = function () {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+        var ios = /iPhone|iPad/.test(navigator.userAgent);
+        show('none', ios
+          ? "Sur iPhone, installez d'abord l'application : Partager > « Sur l'écran d'accueil », puis ouvrez-la depuis son icône."
+          : "Ce navigateur ne prend pas en charge les notifications.");
+        return;
+      }
+      if (Notification.permission === 'denied') {
+        show('none', 'Les notifications sont bloquées pour ce site : autorisez-les dans les réglages du navigateur, puis rechargez la page.');
+        return;
+      }
+      navigator.serviceWorker.ready
+        .then(function (reg) { return reg.pushManager.getSubscription(); })
+        .then(function (sub) {
+          if (sub) {
+            post('push_subscribe', sub.toJSON());          // garde le serveur à jour (clés renouvelées)
+            show('on', 'Activées sur cet appareil.');
+          } else {
+            show('off', 'Désactivées sur cet appareil.');
+          }
+        });
+    };
+    btn('on').addEventListener('click', function () {
+      statusEl.textContent = 'Activation…';
+      Notification.requestPermission()
+        .then(function (perm) {
+          if (perm !== 'granted') throw new Error('refus');
+          return navigator.serviceWorker.ready;
+        })
+        .then(function (reg) {
+          return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(pushBox.dataset.pushKey) });
+        })
+        .then(function (sub) { return post('push_subscribe', sub.toJSON()); })
+        .then(function (res) {
+          if (!res.ok) throw new Error(res.error || 'erreur');
+          toast('Notifications activées.');
+          refresh();
+        })
+        .catch(function (err) {
+          toast(err.message === 'refus' ? 'Autorisation refusée.' : 'Activation impossible : ' + err.message, 5000);
+          refresh();
+        });
+    });
+    btn('off').addEventListener('click', function () {
+      navigator.serviceWorker.ready
+        .then(function (reg) { return reg.pushManager.getSubscription(); })
+        .then(function (sub) {
+          if (!sub) return null;
+          return post('push_unsubscribe', { endpoint: sub.endpoint }).then(function () { return sub.unsubscribe(); });
+        })
+        .then(function () { toast('Notifications désactivées sur cet appareil.'); refresh(); });
+    });
+    btn('test').addEventListener('click', function () {
+      post('push_test').then(function (res) { toast(res.ok ? 'Notification envoyée.' : res.error, 5000); });
+    });
+    refresh();
+  }
+
   /* ---------- Appli installable / hors ligne ---------- */
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').then(function (reg) {

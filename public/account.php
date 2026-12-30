@@ -148,6 +148,29 @@ render_header('Compte', $user, 'account');
   </div>
 </form>
 
+<section class="card form-wide" id="notifications">
+  <h2>Notifications</h2>
+  <p class="muted small">Recevez les rappels de vos créneaux en notification sur ce téléphone ou cet ordinateur, même quand l'application est fermée (en plus de l'email). Le rappel se règle sur chaque créneau.</p>
+  <?php if (!push_configured()): ?>
+    <p class="small"><span class="badge badge-warn">indisponible</span> Les notifications ne sont pas encore configurées sur ce serveur (clés VAPID, voir le README).</p>
+  <?php else: ?>
+    <div class="push-box" data-push-key="<?= e(push_public_key()) ?>">
+      <p class="small push-status" aria-live="polite">Vérification…</p>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" data-push="on" hidden>Activer sur cet appareil</button>
+        <button type="button" class="btn" data-push="test" hidden>Envoyer une notification de test</button>
+        <button type="button" class="btn btn-danger" data-push="off" hidden>Désactiver sur cet appareil</button>
+      </div>
+    </div>
+    <?php
+      $st = db()->prepare('SELECT COUNT(*) FROM push_subscriptions WHERE user_id = ?');
+      $st->execute([$uid]);
+      $nDevices = (int)$st->fetchColumn();
+    ?>
+    <p class="muted small"><?= $nDevices === 0 ? 'Aucun appareil abonné' : $nDevices . ' appareil' . ($nDevices > 1 ? 's abonnés' : ' abonné') ?> sur ce compte.</p>
+  <?php endif; ?>
+</section>
+
 <section class="card form-wide" id="ical">
   <h2>Abonnement agenda</h2>
   <p class="muted small">Un lien secret pour afficher votre emploi du temps dans Google Agenda (« Autres agendas » &gt; « À partir de l'URL »), Outlook ou l'agenda de l'iPhone. Il se met à jour tout seul (un mois en arrière, six mois en avant). Le site doit être en ligne : un lien vers localhost ne fonctionne pas.</p>
