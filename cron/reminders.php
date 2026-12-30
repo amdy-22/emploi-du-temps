@@ -21,6 +21,7 @@ $occs = expand_rows($rows, $today, $horizon);
 
 $users = [];
 $sent = 0;
+$notified = 0;
 foreach ($occs as $o) {
     if ($o['start_dt'] <= $now) continue;                                // déjà commencé
     $remindAt = $o['start_dt']->modify('-' . (int)$o['reminder_minutes'] . ' minutes');
@@ -38,7 +39,7 @@ foreach ($occs as $o) {
         $users[$uid] = $su->fetch();
     }
     $u = $users[$uid];
-    if (!$u) continue;
+    if (!$u || !email_allowed($u['email'])) continue;
 
     $when = date_fr($o['start_dt']) . ', ' . occ_time_label($o);
     $url = app_url('event?id=' . $o['id'] . '&occ=' . $o['occ_date']);
@@ -48,10 +49,23 @@ foreach ($occs as $o) {
     $html = mail_layout('Rappel : ' . $o['title'], $details, $url, 'Voir le créneau');
     $text = "Rappel : {$o['title']}\n$when" . ($o['location'] ? "\nLieu : {$o['location']}" : '') . "\n\n$url\n";
 
-    if (send_mail($u['email'], $u['name'], 'Rappel : ' . $o['title'] . ' à ' . $o['start_dt']->format('H:i'), $html, $text)) {
-        $sent++;
-    } else {
-        // Échec : on libère la réservation pour réessayer au prochain passage
+    // 1. Notification sur les appareils abonnés (téléphone, ordinateur)
+    $minutesLeft = max(1, (int)round(($o['start_dt']->getTimestamp() - $now->getTimestamp()) / 60));
+    $pushed = push_to_user($uid, [
+        'title' => $o['title'],
+        'body'  => ($minutesLeft <= 90 ? 'Dans ' . duration_label($minutesLeft) . ' · ' : '') . occ_time_label($o)
+                 . ($o['location'] ? ' · ' . $o['location'] : ''),
+        'url'   => $url,
+        'tag'   => 'rappel-' . $o['id'] . '-' . $o['occ_date'],
+    ]);
+    $notified += $pushed;
+
+    // 2. Email
+    $mailed = send_mail($u['email'], $u['name'], 'Rappel : ' . $o['title'] . ' à ' . $o['start_dt']->format('H:i'), $html, $text);
+    if ($mailed) $sent++;
+
+    if (!$pushed && !$mailed) {
+        // Rien n'est parti : on libère la réservation pour réessayer au prochain passage
         db()->prepare('DELETE FROM reminder_log WHERE event_id = ? AND occ_date = ?')->execute([$o['id'], $o['occ_date']]);
     }
 }
@@ -59,4 +73,4 @@ foreach ($occs as $o) {
 // Nettoyage du journal
 db()->exec('DELETE FROM reminder_log WHERE occ_date < CURDATE() - INTERVAL 7 DAY');
 
-echo date('Y-m-d H:i:s') . " : $sent rappel(s) envoyé(s)\n";
+echo date('Y-m-d H:i:s') . " : $sent email(s) de rappel, $notified notification(s)\n";

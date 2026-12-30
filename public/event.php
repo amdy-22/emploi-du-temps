@@ -191,7 +191,7 @@ render_header($event ? 'Modifier un créneau' : 'Nouveau créneau', $user, 'week
       <?php endforeach; ?>
     </select>
   </label>
-  <label>Rappel par email
+  <label>Rappel (notification et email)
     <select name="reminder_minutes">
       <option value="">Aucun</option>
       <?php foreach (REMINDER_CHOICES as $m => $label): ?>
