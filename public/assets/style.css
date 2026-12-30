@@ -604,3 +604,12 @@ body > main { flex: 1; width: 100%; }
 .prose-page h2 { font-size: 1.1rem; margin: 1.5rem 0 .5rem; }
 .prose-page ul { padding-left: 1.2rem; line-height: 1.6; }
 .prose-page .table td { vertical-align: top; }
+
+/* Tâches : groupe « Terminées » repliable, suite d'un long groupe */
+details.task-group > summary { cursor: pointer; list-style: none; }
+details.task-group > summary::-webkit-details-marker { display: none; }
+details.task-group > summary h2 { display: inline-flex; gap: .4rem; align-items: center; margin: 0; }
+details.task-group > summary h2::before { content: "›"; display: inline-block; transition: transform .15s; }
+details.task-group[open] > summary h2::before { transform: rotate(90deg); }
+details.task-group[open] > summary { margin-bottom: .75rem; }
+.task-more { margin: .75rem 0 0; }

@@ -32,14 +32,18 @@ if (is_post()) {
 
 $tasks = list_tasks($uid);
 $today = (new DateTimeImmutable('today'))->format('Y-m-d');
-$groups = ['En retard' => [], "Aujourd'hui" => [], 'À venir' => [], 'Sans date' => [], 'Terminées (14 derniers jours)' => []];
+$labels = ['late' => 'En retard', 'today' => "Aujourd'hui", 'next' => 'À venir', 'nodate' => 'Sans date', 'done' => 'Terminées (14 derniers jours)'];
+$groups = array_fill_keys(array_keys($labels), []);
 foreach ($tasks as $t) {
-    if ($t['done_at']) $groups['Terminées (14 derniers jours)'][] = $t;
-    elseif (!$t['due_date']) $groups['Sans date'][] = $t;
-    elseif ($t['due_date'] < $today) $groups['En retard'][] = $t;
-    elseif ($t['due_date'] === $today) $groups["Aujourd'hui"][] = $t;
-    else $groups['À venir'][] = $t;
+    if ($t['done_at']) $groups['done'][] = $t;
+    elseif (!$t['due_date']) $groups['nodate'][] = $t;
+    elseif ($t['due_date'] < $today) $groups['late'][] = $t;
+    elseif ($t['due_date'] === $today) $groups['today'][] = $t;
+    else $groups['next'][] = $t;
 }
+// Au-delà de 50 tâches, un groupe n'affiche que les premières (lien « Afficher les N autres »)
+const TASKS_SHOWN = 50;
+$showAll = (string)($_GET['all'] ?? '');
 
 render_header('Tâches', $user, 'tasks');
 ?>
@@ -55,11 +59,16 @@ render_header('Tâches', $user, 'tasks');
   <button type="submit" name="action" value="create" class="btn btn-primary">Ajouter</button>
 </form>
 
-<?php foreach ($groups as $label => $list): if (!$list) continue; ?>
-  <section class="card">
-    <h2 class="<?= $label === 'En retard' ? 'text-danger' : '' ?>"><?= e($label) ?> <span class="muted small">(<?= count($list) ?>)</span></h2>
+<?php foreach ($groups as $key => $list): if (!$list) continue;
+    $label = $labels[$key];
+    $shown = $showAll === $key ? $list : array_slice($list, 0, TASKS_SHOWN);
+    $tag = $key === 'done' ? 'details' : 'section';   // terminées : repliées par défaut ?>
+  <<?= $tag ?> class="card task-group" id="g-<?= $key ?>"<?= $key === 'done' && $showAll === 'done' ? ' open' : '' ?>>
+    <?php if ($key === 'done'): ?><summary><?php endif; ?>
+    <h2 class="<?= $key === 'late' ? 'text-danger' : '' ?>"><?= e($label) ?> <span class="muted small">(<?= count($list) ?>)</span></h2>
+    <?php if ($key === 'done'): ?></summary><?php endif; ?>
     <ul class="task-list">
-      <?php foreach ($list as $t): ?>
+      <?php foreach ($shown as $t): ?>
         <li class="<?= $t['done_at'] ? 'is-done' : '' ?>">
           <form method="post" class="inline">
             <?= csrf_field() ?>
@@ -81,7 +90,10 @@ render_header('Tâches', $user, 'tasks');
         </li>
       <?php endforeach; ?>
     </ul>
-  </section>
+    <?php if (count($list) > count($shown)): ?>
+      <p class="task-more"><a class="btn" href="<?= url('tasks') ?>?all=<?= $key ?>#g-<?= $key ?>">Afficher les <?= count($list) - count($shown) ?> autres</a></p>
+    <?php endif; ?>
+  </<?= $tag ?>>
 <?php endforeach; ?>
 
 <?php if (!$tasks): ?>
