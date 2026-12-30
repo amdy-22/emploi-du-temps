@@ -39,6 +39,12 @@ mysql -h mysql-winfiol.alwaysdata.net -u winfiol_edt_user -p winfiol_edt < plann
 
 Ou dans phpMyAdmin : sélectionnez la base, onglet **Importer**, fichier `sql/schema.sql`.
 
+Base déjà créée avant l'arrivée des notifications ? Ajoutez seulement la nouvelle table, une fois :
+
+```bash
+mysql -h mysql-winfiol.alwaysdata.net -u winfiol_edt_user -p winfiol_edt < planning/sql/migration_v4.sql
+```
+
 ## 4. Configurer
 
 ```bash
@@ -75,6 +81,7 @@ nano config/config.php
     'from_email'    => 'no-reply@...',    // adresse validée dans Brevo
     'from_name'     => 'Emploi du temps',
 ],
+'push' => [ /* collez ici le bloc donné par : php cron/vapid-keys.php (étape 6) */ ],
 ```
 
 `config/config.php` n'est pas versionné (il est dans `.gitignore`) : vos mots de passe ne partent pas sur GitHub.
@@ -107,13 +114,26 @@ juste après `RewriteEngine On`, dans le `.htaccess` à la racine de WinFiol :
 RewriteRule ^planning(/|$) - [L]
 ```
 
-## 6. Les rappels par email (facultatif)
+## 6. Les rappels : notifications et email
 
-AlwaysData : **Avancé > Tâches planifiées > Ajouter**, type **Commande**, toutes les 5 minutes :
+**Les clés des notifications**, une seule fois :
+
+```bash
+cd ~/www/planning
+php cron/vapid-keys.php
+```
+
+Copiez le bloc `'push' => [...]` affiché à la place de la ligne `'push'` de `config/config.php`.
+Ne régénérez pas ces clés ensuite : les appareils déjà abonnés ne recevraient plus rien.
+
+**La tâche planifiée** : AlwaysData, **Avancé > Tâches planifiées > Ajouter**, type **Commande**, toutes les 5 minutes :
 
 ```bash
 php ~/www/planning/cron/reminders.php
 ```
+
+Chaque testeur active ensuite les notifications dans **Compte > Notifications** sur chacun de ses appareils.
+Sur iPhone, il faut d'abord ajouter le site à l'écran d'accueil et l'ouvrir depuis l'icône.
 
 ## 7. Le lien dans le menu WinFiol
 
@@ -139,6 +159,8 @@ Le lien ne fait que guider : la vraie protection est la liste `allowed_emails` d
 - [ ] WinFiol fonctionne toujours normalement (connexion, génération de scripts)
 - [ ] Se connecter à WinFiol puis à l'emploi du temps : les deux sessions restent indépendantes
 - [ ] Sur téléphone : barre d'onglets en bas, page Agenda et mini-calendrier
+- [ ] Compte > Notifications : « Activer », puis « Tester » fait apparaître une notification
+- [ ] Un créneau avec rappel 15 min, créé 10 min à l'avance : notification et email arrivent au passage du cron
 
 ## Fin de la phase de test
 

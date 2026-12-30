@@ -36,7 +36,7 @@ Toute personne qui a l'URL peut créer un compte. Chaque utilisateur ne voit que
 - **Page 404** personnalisée
 
 **Rappels, tâches, suivi**
-- **Rappels par email** (5 min à 24 h avant), envoyés par une tâche cron
+- **Rappels** (5 min à 24 h avant) en **notification** sur le téléphone ou l'ordinateur et **par email**, envoyés par une tâche cron
 - **Tâches** libres ou liées à une séance précise (« rendre le TP pour le cours de jeudi »), avec un badge sur le créneau
 - **Statistiques** : heures par catégorie sur le mois, 8 dernières semaines, cette semaine contre la précédente, charge par jour
 - **Import CSV / Excel (.xlsx)** avec aperçu et contrôle ligne par ligne avant validation, et un modèle à télécharger
@@ -84,6 +84,12 @@ Pour le lien d'abonnement iCal, **une seule fois** :
 mysql -u root -p emploi_du_temps < sql/migration_v3.sql
 ```
 
+### Mise à jour pour les notifications (v4)
+Pour la table des appareils abonnés, **une seule fois** :
+```bash
+mysql -u root -p emploi_du_temps < sql/migration_v4.sql
+```
+
 ### Configuration
 Copiez `config/config.example.php` en `config/config.php` et renseignez :
 - `db` : accès MySQL
@@ -116,12 +122,25 @@ L'application détecte si la réécriture d'URL fonctionne (le `.htaccess` ou `r
 - **active** : liens propres (`/week`, `/event?id=3`), les anciennes adresses en `.php` sont redirigées ;
 - **inactive** (`php -S` sans `router.php`, `rewrite_module` désactivé, `.htaccess` ignoré...) : l'application génère automatiquement des liens en `.php` (`/week.php`) et **tout fonctionne quand même**. L'API est alors à l'adresse `api.php/v1/...` au lieu de `api/v1/...`.
 
-### Rappels par email (cron)
+### Rappels (cron)
 À lancer toutes les 5 minutes :
 ```
 */5 * * * * php /chemin/vers/emploi-du-temps/cron/reminders.php
 ```
 Sur AlwaysData : *Avancé > Tâches planifiées*, type « Commande ». Un rappel n'est jamais envoyé deux fois.
+
+### Notifications (Web Push)
+Les rappels arrivent aussi en notification, même application fermée. Sans dépendance : le chiffrement (RFC 8291)
+et la signature VAPID (RFC 8292) sont faits en PHP avec OpenSSL.
+
+1. Générez la paire de clés VAPID, **une seule fois** par installation :
+   ```bash
+   php cron/vapid-keys.php
+   ```
+2. Copiez le bloc `'push' => [...]` affiché dans `config/config.php`. La clé privée ne doit jamais être publiée ni changée : si elle change, tous les appareils doivent se réabonner.
+3. Chaque utilisateur active les notifications dans **Compte > Notifications**, une fois par appareil, puis peut envoyer une notification de test.
+
+Conditions : site en **HTTPS** ; PHP avec `openssl` et `curl`. Sur **iPhone** (iOS 16.4 ou plus), il faut d'abord ajouter l'application à l'écran d'accueil (Partager > « Sur l'écran d'accueil ») et l'ouvrir depuis l'icône. Les appareils désinstallés sont retirés automatiquement.
 
 ### Appli installable (PWA)
 Le service worker exige le **HTTPS** (ou `localhost`). Sur Android/Chrome : menu > « Installer l'application ». Sur iPhone/Safari : Partager > « Sur l'écran d'accueil ».
@@ -203,7 +222,8 @@ emploi-du-temps/
 │   ├── router.php         Routeur du serveur de développement PHP
 │   ├── manifest.webmanifest  sw.js  offline.html
 │   └── assets/            style.css, app.js, icônes
-├── cron/reminders.php     Rappels par email
+├── cron/reminders.php     Rappels (notification + email)
+├── cron/vapid-keys.php    Génère les clés des notifications
 ├── sql/schema.sql         Nouvelle installation
 ├── sql/migration_v2.sql   Mise à jour v1 -> v2
 └── storage/               Journal des emails en local
