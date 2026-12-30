@@ -96,5 +96,6 @@ render_header('Créer un compte');
   </form>
 <?php endif; ?>
   <p class="auth-switch">Déjà inscrit ? <a href="<?= url('login') ?>">Se connecter</a></p>
+  <p class="auth-switch small"><a href="<?= url('donnees') ?>">Ce que l'application fait de vos données</a></p>
 </div>
 <?php render_footer();

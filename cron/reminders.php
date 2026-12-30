@@ -72,7 +72,9 @@ foreach ($occs as $o) {
 
 // Nettoyage des journaux
 db()->exec('DELETE FROM reminder_log WHERE occ_date < CURDATE() - INTERVAL 7 DAY');
+db()->exec('DELETE FROM login_attempts WHERE attempted_at < NOW() - INTERVAL 1 DAY');
 try {
+    db()->exec('DELETE FROM email_throttle WHERE sent_at < NOW() - INTERVAL 1 DAY');
     db()->exec('DELETE FROM app_log WHERE created_at < NOW() - INTERVAL 30 DAY');
 } catch (PDOException) {
     // migration v6 pas encore faite

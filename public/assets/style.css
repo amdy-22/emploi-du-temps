@@ -599,3 +599,8 @@ body > main { flex: 1; width: 100%; }
 .log-card summary { cursor: pointer; display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
 .log-card[open] summary { margin-bottom: .75rem; }
 .nowrap { white-space: nowrap; }
+
+/* Page « Vos données » */
+.prose-page h2 { font-size: 1.1rem; margin: 1.5rem 0 .5rem; }
+.prose-page ul { padding-left: 1.2rem; line-height: 1.6; }
+.prose-page .table td { vertical-align: top; }

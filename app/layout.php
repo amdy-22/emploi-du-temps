@@ -85,6 +85,7 @@ function render_footer(): void
           <a href="<?= url('login') ?>">Connexion</a>
           <a href="<?= url('register') ?>">Créer un compte</a>
         <?php endif; ?>
+        <a href="<?= url('donnees') ?>">Vos données</a>
         <?php if ($source !== ''): ?>
           <a href="<?= e($source) ?>" target="_blank" rel="noopener">Code source</a>
         <?php endif; ?>

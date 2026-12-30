@@ -29,6 +29,8 @@ return [
         // En HTTPS, impose HTTPS au navigateur pendant 1 an (en-tête HSTS). Il vaut pour tout le nom
         // de domaine : sous WinFiol, il s'applique aussi à WinFiol, qui doit donc être en HTTPS.
         'hsts' => true,
+        // Adresse affichée sur la page « Vos données » pour les questions (facultatif)
+        'contact_email' => '',
         // Affiche les erreurs PHP détaillées (à désactiver en production)
         'debug' => false,
     ],
