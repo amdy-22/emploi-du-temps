@@ -52,6 +52,12 @@ if (is_post()) {
         redirect('account');
     }
 
+    if ($action === 'logout_others') {
+        logout_everywhere($uid, true);
+        flash('success', 'Vos autres appareils ont été déconnectés.');
+        redirect('account');
+    }
+
     if ($action === 'api_create') {
         $name = input('token_name') ?: 'Ma clé';
         $newToken = create_api_token($uid, $name);
@@ -145,6 +151,15 @@ render_header('Compte', $user, 'account');
   </label>
   <div class="span-2 actions">
     <button type="submit" name="action" value="password" class="btn btn-primary">Modifier</button>
+  </div>
+</form>
+
+<form method="post" class="card form-grid" data-confirm="Déconnecter tous vos autres appareils (téléphone, autres navigateurs) ?">
+  <?= csrf_field() ?>
+  <h2 class="span-2">Appareils connectés</h2>
+  <p class="span-2 muted">Vous restez connecté <?= max(1, (int)config('app.session_days', 30)) ?> jours sur chaque appareil sans revenir. Un téléphone perdu, un ordinateur partagé ? Fermez toutes les autres sessions ; celle-ci reste ouverte.</p>
+  <div class="span-2 actions">
+    <button type="submit" name="action" value="logout_others" class="btn">Se déconnecter partout ailleurs</button>
   </div>
 </form>
 
