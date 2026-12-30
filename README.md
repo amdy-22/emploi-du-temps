@@ -67,7 +67,8 @@ Toute personne qui a l'URL peut créer un compte. Chaque utilisateur ne voit que
 
 ### Nouvelle installation
 ```bash
-mysql -u root -p < sql/schema.sql
+mysql -u root -p -e "CREATE DATABASE emploi_du_temps CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+mysql -u root -p emploi_du_temps < sql/schema.sql
 ```
 
 ### Mise à jour depuis la v1 (base existante)
@@ -89,6 +90,7 @@ Copiez `config/config.example.php` en `config/config.php` et renseignez :
 - `app.url` : adresse publique **sans slash final** (ex. `https://monedt.alwaysdata.net`). Elle sert aux liens des emails et aux rappels
 - `mail.brevo_api_key` et `mail.from_email` : clé API Brevo et expéditeur validé dans Brevo. **Sans clé**, les emails sont écrits dans `storage/mail.log`, pratique en local pour cliquer les liens de vérification
 - `app.require_email_verification` : `false` pour désactiver la vérification d'email
+- `app.allowed_emails` : liste d'adresses autorisées pendant une phase de test (vide = tout le monde)
 
 Le dossier `storage/` doit être accessible en écriture par PHP.
 
@@ -97,6 +99,9 @@ Le dossier `storage/` doit être accessible en écriture par PHP.
 UPDATE users SET is_admin = 1 WHERE email = 'votre@email.com';
 ```
 Le lien « Admin » apparaît alors dans le menu.
+
+### Installer comme module de WinFiol (phase de test)
+Voir le guide [docs/deploiement-winfiol.md](docs/deploiement-winfiol.md) : sous-dossier `/planning/`, base MySQL séparée, liste de testeurs.
 
 ### Lancer
 - **Local, rapide** : `php -S localhost:8000 -t public public/router.php`, puis http://localhost:8000

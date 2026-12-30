@@ -1,10 +1,13 @@
--- Schéma complet (v2) de "Mon Emploi du Temps" pour une NOUVELLE installation.
--- Base déjà installée en v1 ? Utilisez plutôt sql/migration_v2.sql.
--- Utilisation : mysql -u root -p < sql/schema.sql
-
-CREATE DATABASE IF NOT EXISTS emploi_du_temps
-  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE emploi_du_temps;
+-- Schéma complet de "Mon Emploi du Temps" pour une NOUVELLE installation.
+-- Base déjà installée ? Utilisez plutôt sql/migration_v2.sql puis sql/migration_v3.sql.
+--
+-- Ce fichier crée les tables dans la base choisie, quel que soit son nom
+-- (pratique chez un hébergeur qui impose le nom, comme AlwaysData) :
+--   1. créer la base (en utf8mb4), par exemple :
+--        mysql -u root -p -e "CREATE DATABASE emploi_du_temps CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+--   2. importer ce fichier dans cette base :
+--        mysql -u root -p emploi_du_temps < sql/schema.sql
+--      ou phpMyAdmin : sélectionner la base, onglet Importer.
 
 CREATE TABLE IF NOT EXISTS users (
   id                INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
