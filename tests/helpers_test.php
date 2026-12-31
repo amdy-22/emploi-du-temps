@@ -74,8 +74,8 @@ test('text_on garde un contraste WCAG d\'au moins 4,5 sur les couleurs par défa
 test('password_problem : 8 caractères minimum, 72 octets maximum', function () {
     eq(true, password_problem('court') !== null);
     eq(null, password_problem('secret123'));
-    eq(null, password_problem(str_repeat('a', 72)));
-    eq(true, password_problem(str_repeat('a', 73)) !== null);
+    eq(null, password_problem(substr(str_repeat('Kq7#mZ2p', 9), 0, 72)));
+    eq(true, password_problem(substr(str_repeat('Kq7#mZ2p', 10), 0, 73)) !== null);
     eq(true, password_problem(str_repeat('é', 37)) !== null, '37 « é » = 74 octets');
     eq(true, password_problem(['tableau']) !== null);
 });
@@ -103,4 +103,13 @@ test('proxy de l\'hébergeur : IP et HTTPS lus seulement depuis une adresse priv
     $_SERVER = ['REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_REAL_IP' => '197.234.1.2'];
     eq('10.0.0.5', client_ip());
     [$_SERVER, $GLOBALS['config']['app']['trust_proxy']] = $saved;
+});
+
+test('password_problem : mots de passe courants, trop simples ou personnels refusés', function () {
+    foreach (['password', 'Azerty123', '12345678', 'motdepasse', 'iloveyou', 'aaaaaaaa', 'abababab', '11112222'] as $p) {
+        eq(true, password_problem($p) !== null, "refusé : $p");
+    }
+    eq(true, password_problem('alexandre2026', 'alexandre@test.bj') !== null, 'reprend l\'adresse email');
+    eq(true, password_problem('MoussaBenin!', 'x@y.bj', 'Moussa') !== null, 'reprend le nom');
+    eq(null, password_problem('Tamarin-Vert-42', 'alex@test.bj', 'Alex'));
 });

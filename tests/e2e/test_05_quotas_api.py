@@ -18,7 +18,7 @@ try:
     check("Limite atteinte" in a.html, "copie de semaine refusée en bloc")
     # API : 5 requêtes par minute
     tok = sql("SELECT 1")  # clé créée via la page Compte
-    a.post("account", {"action": "api_create", "name": "test"}, "account")
+    a.post("account", {"action": "api_create", "name": "test", "current_password": "nouveau123"}, "account")
     key = re.search(r"edt_[a-f0-9]{40}", a.html).group(0)
     codes = []
     for i in range(7):

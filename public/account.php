@@ -40,7 +40,7 @@ if (is_post()) {
         $conf = (string)($_POST['new_password_confirm'] ?? '');
         if (!verify_current_password($uid, $cur)) {
             flash('error', 'Mot de passe actuel incorrect.');
-        } elseif ($p = password_problem($new)) {
+        } elseif ($p = password_problem($new, $user['email'], $user['name'])) {
             flash('error', $p);
         } elseif ($new !== $conf) {
             flash('error', 'Les nouveaux mots de passe ne correspondent pas.');
@@ -57,6 +57,17 @@ if (is_post()) {
         logout_everywhere($uid, true);
         flash('success', 'Vos autres appareils ont été déconnectés.');
         redirect('account');
+    }
+
+    // Créer une clé API ou un lien d'agenda donne un accès durable au compte : mot de passe exigé,
+    // pour qu'une session ouverte sur un appareil laissé sans surveillance ne suffise pas
+    if (in_array($action, ['api_create', 'ical_create'], true)) {
+        $st = db()->prepare('SELECT password_hash FROM users WHERE id = ?');
+        $st->execute([$uid]);
+        if (!password_verify((string)($_POST['current_password'] ?? ''), (string)$st->fetchColumn())) {
+            flash('error', $action === 'api_create' ? "Mot de passe incorrect : la clé n'a pas été créée." : "Mot de passe incorrect : le lien n'a pas été créé.");
+            redirect('account#' . ($action === 'api_create' ? 'api' : 'ical'));
+        }
     }
 
     if ($action === 'api_create') {
@@ -201,6 +212,7 @@ render_header('Compte', $user, 'account');
   <div class="actions">
     <form method="post" class="inline"<?= $hasFeed || $newFeed ? ' data-confirm="Créer un nouveau lien ? L\'ancien cessera de fonctionner."' : '' ?>>
       <?= csrf_field() ?>
+      <input type="password" name="current_password" required autocomplete="current-password" placeholder="Votre mot de passe" aria-label="Votre mot de passe, pour confirmer">
       <button type="submit" name="action" value="ical_create" class="btn"><?= $hasFeed || $newFeed ? 'Générer un nouveau lien' : 'Créer un lien d\'abonnement' ?></button>
     </form>
     <?php if ($hasFeed || $newFeed): ?>
@@ -244,7 +256,8 @@ render_header('Compte', $user, 'account');
   <?php endif; ?>
   <form method="post" class="cat-form">
     <?= csrf_field() ?>
-    <input type="text" name="token_name" maxlength="60" placeholder="Nom de la clé (ex. Appli mobile)">
+    <input type="text" name="token_name" maxlength="60" placeholder="Nom de la clé (ex. Appli mobile)" aria-label="Nom de la clé">
+    <input type="password" name="current_password" required autocomplete="current-password" placeholder="Votre mot de passe" aria-label="Votre mot de passe, pour confirmer">
     <button type="submit" name="action" value="api_create" class="btn">Créer une clé</button>
   </form>
 </section>

@@ -114,8 +114,89 @@ function verification_required(): bool
 const PASSWORD_MIN = 8;
 const PASSWORD_MAX_BYTES = 72;   // bcrypt ignore tout ce qui dépasse 72 octets
 
-/** Message d'erreur si le mot de passe ne convient pas, null sinon. */
-function password_problem(mixed $pass): ?string
+// Mots de passe parmi les plus utilisés (listes publiques de fuites) : essayés en premier par les attaquants
+const COMMON_PASSWORDS = [
+    'password',
+    'password1',
+    'password123',
+    'passw0rd',
+    'motdepasse',
+    'motdepasse1',
+    'motdepasse123',
+    '12345678',
+    '123456789',
+    '1234567890',
+    '12345678910',
+    '0123456789',
+    '87654321',
+    '11111111',
+    '00000000',
+    '12341234',
+    '11223344',
+    '123123123',
+    '1234qwer',
+    'qwertyui',
+    'qwerty123',
+    'qwertyuiop',
+    'azertyui',
+    'azerty123',
+    'azertyuiop',
+    'azerty12',
+    'abcd1234',
+    'abc12345',
+    'abcdefgh',
+    'iloveyou',
+    'iloveyou1',
+    'jetaime',
+    'jetaime1',
+    'jetaime123',
+    'soleil123',
+    'doudou123',
+    'bonjour123',
+    'bonjour1',
+    'loulou123',
+    'marseille',
+    'paris123',
+    'benin123',
+    'cotonou123',
+    'football',
+    'football1',
+    'baseball',
+    'dragon123',
+    'sunshine',
+    'princess',
+    'welcome1',
+    'welcome123',
+    'admin123',
+    'administrator',
+    'letmein1',
+    'trustno1',
+    'monkey123',
+    'master123',
+    'superman',
+    'batman123',
+    'starwars',
+    'computer',
+    'internet',
+    'samsung1',
+    'google123',
+    'facebook',
+    'whatever',
+    'qazwsxedc',
+    '1q2w3e4r',
+    '1qaz2wsx',
+    'zaq12wsx',
+    'changeme',
+    'secret12',
+    'secret123456',
+    'azerty1234',
+];
+
+/**
+ * Message d'erreur si le mot de passe ne convient pas, null sinon.
+ * $email et $name : le mot de passe ne doit pas les reprendre.
+ */
+function password_problem(mixed $pass, string $email = '', string $name = ''): ?string
 {
     if (!is_string($pass) || mb_strlen($pass) < PASSWORD_MIN) {
         return 'Le mot de passe doit contenir au moins ' . PASSWORD_MIN . ' caractères.';
@@ -123,7 +204,29 @@ function password_problem(mixed $pass): ?string
     if (strlen($pass) > PASSWORD_MAX_BYTES) {
         return 'Le mot de passe est trop long (' . PASSWORD_MAX_BYTES . ' caractères maximum, moins avec des accents).';
     }
+    $low = mb_strtolower($pass);
+    if (in_array($low, COMMON_PASSWORDS, true) || count(array_unique(mb_str_split($low))) < 4) {
+        return 'Ce mot de passe est trop courant ou trop simple : il serait deviné en quelques essais.';
+    }
+    $local = mb_strtolower((string)strstr($email, '@', true));
+    $nameLow = mb_strtolower(trim($name));
+    if ((mb_strlen($local) >= 4 && str_contains($low, $local)) || (mb_strlen($nameLow) >= 4 && str_contains($low, $nameLow))) {
+        return 'Le mot de passe ne doit pas reprendre votre nom ou votre adresse email.';
+    }
     return null;
+}
+
+/**
+ * Limite d'une action par IP (inscriptions...) : au plus $max fois en $seconds secondes.
+ * Enregistre l'action si elle est permise. Même table que les limites d'emails (nettoyée chaque jour).
+ */
+function ip_rate_ok(string $kind, int $max, int $seconds): bool
+{
+    $st = db()->prepare('SELECT COUNT(*) FROM email_throttle WHERE kind = ? AND ip = ? AND sent_at > NOW() - INTERVAL ? SECOND');
+    $st->execute([$kind, client_ip(), $seconds]);
+    if ((int)$st->fetchColumn() >= $max) return false;
+    db()->prepare("INSERT INTO email_throttle (kind, email, ip) VALUES (?, '', ?)")->execute([$kind, client_ip()]);
+    return true;
 }
 
 /* ---------- Anti force brute ---------- */

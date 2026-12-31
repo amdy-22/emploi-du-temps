@@ -12,7 +12,7 @@ for u in urls:
 # actions POST variées
 a.post("categories", {"action": "update", "id": "1", "name": "Cours", "color": "#4f46e5"}, "categories")
 a.post("account", {"action": "profile", "name": "Alex", "week_start_hour": "6", "week_end_hour": "22"}, "account")
-a.post("account", {"action": "ical_create"}, "account"); tok = re.search(r"feed=([a-f0-9]{64})", a.html)
+a.post("account", {"action": "ical_create", "current_password": "nouveau123"}, "account"); tok = re.search(r"feed=([a-f0-9]{64})", a.html)
 if tok:
     r = urllib.request.urlopen(B + "ics?feed=" + tok.group(1)); body = r.read().decode()
     if "BEGIN:VCALENDAR" not in body: bad.append(("ics feed", r.status, body[:100]))

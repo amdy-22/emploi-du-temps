@@ -19,11 +19,16 @@ if ($open && is_post()) {
 
     if ($name === '' || mb_strlen($name) > 100) $errors['name'] = 'Indiquez votre nom (100 caractères max).';
     if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 190) $errors['email'] = 'Adresse email invalide.';
-    if ($p = password_problem($pass)) $errors['password'] = $p;
+    if ($p = password_problem($pass, $email, $name)) $errors['password'] = $p;
     elseif ($pass !== $pass2) $errors['password_confirm'] = 'Les mots de passe ne correspondent pas.';
 
     if (!$errors && !email_allowed($email)) {
         $errors['email'] = "Ce service est en phase de test : l'inscription est réservée à quelques utilisateurs.";
+    }
+
+    // 5 inscriptions par heure et par IP (comptes existants compris : la réponse ne les distingue pas)
+    if (!$errors && !ip_rate_ok('register', 5, 3600)) {
+        $errors['email'] = "Trop d'inscriptions depuis votre connexion. Réessayez dans une heure.";
     }
 
     $existing = null;

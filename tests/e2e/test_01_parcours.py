@@ -163,7 +163,7 @@ else:
     print("SKIP rappel (trop proche de minuit)")
 
 # ---------- API ----------
-a.post("account", {"action": "api_create", "token_name": "Test"}, "account")
+a.post("account", {"action": "api_create", "token_name": "Test", "current_password": "nouveau123"}, "account")
 token = re.search(r"(edt_[a-f0-9]{40})", a.html).group(1)
 def api(method, path, body=None, tok=token):
     req = urllib.request.Request(B + fix("api/v1/" + path), json.dumps(body).encode() if body is not None else None, method=method,
@@ -194,7 +194,7 @@ check("introuvable" in b.html, "Bob ne peut pas ouvrir un créneau d'Alex")
 b.get("week")
 res = b.ajax("move", {"id": int(sid), "occ": D(1), "scope": "series", "date": D(2), "start": 0, "end": 60})
 check(res.get("ok") is False, "Bob ne peut pas déplacer un créneau d'Alex")
-b.post("account", {"action": "api_create", "token_name": "b"}, "account")
+b.post("account", {"action": "api_create", "token_name": "b", "current_password": "secret123"}, "account")
 btok = re.search(r"(edt_[a-f0-9]{40})", b.html).group(1)
 s, j = api("GET", f"events/{sid}", tok=btok); check(s == 404, "API : Bob ne voit pas les créneaux d'Alex")
 b.post("tasks", {"action": "toggle", "id": tid}, "tasks")

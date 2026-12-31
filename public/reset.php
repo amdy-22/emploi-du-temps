@@ -10,7 +10,10 @@ if ($token && is_post()) {
     csrf_check();
     $pass = (string)($_POST['password'] ?? '');
     $conf = (string)($_POST['password_confirm'] ?? '');
-    if ($p = password_problem($pass)) {
+    $st = db()->prepare('SELECT email, name FROM users WHERE id = ?');
+    $st->execute([(int)$token['user_id']]);
+    $tokenUser = $st->fetch() ?: [];
+    if ($p = password_problem($pass, (string)($tokenUser['email'] ?? ''), (string)($tokenUser['name'] ?? ''))) {
         $error = $p;
     } elseif ($pass !== $conf) {
         $error = 'Les mots de passe ne correspondent pas.';
