@@ -31,6 +31,10 @@ return [
         'hsts' => true,
         // Adresse affichée sur la page « Vos données » pour les questions (facultatif)
         'contact_email' => '',
+        // Proxy de l'hébergeur (AlwaysData...) qui transmet l'IP du visiteur et le HTTPS dans des en-têtes.
+        // 'auto' : reconnu quand la connexion vient d'une adresse privée ; ou une liste d'adresses ; ou false.
+        // La page Admin > « Connexion vue par l'application » montre le résultat.
+        'trust_proxy' => 'auto',
         // Affiche les erreurs PHP détaillées (à désactiver en production)
         'debug' => false,
     ],

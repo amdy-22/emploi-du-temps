@@ -51,7 +51,7 @@ function app_url(string $path = ''): string
     $path = url($path);
     $base = rtrim((string)config('app.url', ''), '/');
     if ($base === '' && !empty($_SERVER['HTTP_HOST'])) {
-        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $scheme = request_is_https() ? 'https' : 'http';
         $dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
         $base = $scheme . '://' . $_SERVER['HTTP_HOST'] . $dir;
     }
@@ -255,9 +255,50 @@ function app_log(string $source, string $message, string $level = 'error'): void
     }
 }
 
+/**
+ * La requête arrive-t-elle par un proxy de confiance (celui de l'hébergeur) ?
+ * AlwaysData, comme beaucoup d'hébergeurs, reçoit le HTTPS sur son proxy et transmet la requête
+ * au serveur web en HTTP, avec l'IP du visiteur dans X-Real-IP / X-Forwarded-For et le protocole
+ * dans X-Forwarded-Proto (en-têtes qu'il retire s'ils viennent du visiteur).
+ * Réglage app.trust_proxy :
+ *   'auto' (défaut) : proxy reconnu quand la connexion vient d'une adresse privée ou locale
+ *   true / false   : toujours / jamais
+ *   ['10.0.0.1', ...] : uniquement depuis ces adresses
+ */
+function from_trusted_proxy(): bool
+{
+    $remote = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+    if ($remote === '') return false;
+    $mode = config('app.trust_proxy', 'auto');
+    if (is_array($mode)) return in_array($remote, $mode, true);
+    if ($mode === true) return true;
+    if ($mode !== 'auto') return false;
+    // Adresse privée (10/8, 172.16/12, 192.168/16, fc00::/7) ou réservée (127/8, ::1...) : pas Internet
+    return filter_var($remote, FILTER_VALIDATE_IP) !== false
+        && filter_var($remote, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
+}
+
+/** Le visiteur est-il en HTTPS (directement, ou jusqu'au proxy de l'hébergeur) ? */
+function request_is_https(): bool
+{
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') return true;
+    return from_trusted_proxy() && strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+}
+
+/** Adresse IP du visiteur (celle que transmet le proxy de confiance, sinon celle de la connexion). */
 function client_ip(): string
 {
-    return substr($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0', 0, 45);
+    $remote = (string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+    if (from_trusted_proxy()) {
+        $candidates = [(string)($_SERVER['HTTP_X_REAL_IP'] ?? '')];
+        // X-Forwarded-For : « client, proxy1, proxy2 » ; la dernière adresse publique est celle vue par le proxy
+        $chain = array_reverse(array_map('trim', explode(',', (string)($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''))));
+        foreach ($chain as $ip) $candidates[] = $ip;
+        foreach ($candidates as $ip) {
+            if (filter_var($ip, FILTER_VALIDATE_IP) !== false) return substr($ip, 0, 45);
+        }
+    }
+    return substr($remote, 0, 45);
 }
 
 /** Minuscules sans accents, pour comparer des libellés ("Catégorie" == "categorie"). */

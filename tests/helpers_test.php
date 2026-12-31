@@ -87,3 +87,20 @@ test('sql_statements découpe un fichier de migration', function () {
     eq('ALTER TABLE a ADD b INT', $s[0]);
     eq(true, str_starts_with($s[1], 'CREATE TABLE c ('));
 });
+
+test('proxy de l\'hébergeur : IP et HTTPS lus seulement depuis une adresse privée', function () {
+    $saved = [$_SERVER, $GLOBALS['config']['app']['trust_proxy'] ?? null];
+    $GLOBALS['config']['app']['trust_proxy'] = 'auto';
+    $_SERVER = ['REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_REAL_IP' => '197.234.1.2', 'HTTP_X_FORWARDED_PROTO' => 'https'];
+    eq('197.234.1.2', client_ip());
+    eq(true, request_is_https());
+    $_SERVER = ['REMOTE_ADDR' => '41.85.10.10', 'HTTP_X_REAL_IP' => '1.2.3.4', 'HTTP_X_FORWARDED_PROTO' => 'https'];
+    eq('41.85.10.10', client_ip(), 'en-têtes falsifiés depuis Internet ignorés');
+    eq(false, request_is_https());
+    $_SERVER = ['REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_FORWARDED_FOR' => '6.6.6.6, 197.234.1.2'];
+    eq('197.234.1.2', client_ip(), 'X-Forwarded-For : la dernière adresse, ajoutée par le proxy');
+    $GLOBALS['config']['app']['trust_proxy'] = false;
+    $_SERVER = ['REMOTE_ADDR' => '10.0.0.5', 'HTTP_X_REAL_IP' => '197.234.1.2'];
+    eq('10.0.0.5', client_ip());
+    [$_SERVER, $GLOBALS['config']['app']['trust_proxy']] = $saved;
+});

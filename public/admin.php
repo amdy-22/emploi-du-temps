@@ -93,6 +93,18 @@ try {
 $dbVersion = schema_current_version();
 $codeVersion = schema_target_version();
 
+// Ce que l'application voit de la connexion (proxy de l'hébergeur, HTTPS, IP)
+$conn = [
+    'ip'       => client_ip(),
+    'remote'   => (string)($_SERVER['REMOTE_ADDR'] ?? ''),
+    'proxy'    => from_trusted_proxy(),
+    'https'    => request_is_https(),
+    'fwdProto' => (string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''),
+];
+$wantHttps = str_starts_with((string)config('app.url', ''), 'https://');
+// En production (app.url en https) : HTTPS invisible, ou seule l'adresse du proxy connue
+$connProblem = $wantHttps && (!$conn['https'] || ($conn['proxy'] && $conn['ip'] === $conn['remote']));
+
 $fmt = fn(?string $dt) => $dt ? date_short(new DateTimeImmutable($dt)) . ' ' . substr($dt, 0, 4) : '–';
 
 render_header('Administration', $user, 'admin');
@@ -127,6 +139,23 @@ render_header('Administration', $user, 'admin');
     Dernière sauvegarde il y a <?= (int)$backup['ago'] < 1 ? 'moins d\'une heure' : (int)$backup['ago'] . ' h' ?> : <?= e($backup['value']) ?>.
   <?php endif; ?>
 </div>
+
+<details class="card log-card"<?= $connProblem ? ' open' : '' ?>>
+  <summary>
+    <strong>Connexion vue par l'application</strong>
+    <?php if ($connProblem): ?><span class="badge badge-danger">réglage à corriger</span>
+    <?php else: ?><span class="badge badge-ok">HTTPS et IP reconnus</span><?php endif; ?>
+  </summary>
+  <ul class="small">
+    <li>Votre adresse IP vue par l'application : <code><?= e($conn['ip']) ?></code> (connexion reçue de <code><?= e($conn['remote']) ?></code><?= $conn['proxy'] ? ', proxy de l\'hébergeur reconnu' : '' ?>)</li>
+    <li>HTTPS : <?= $conn['https'] ? 'oui, cookie de session <code>Secure</code> et en-tête HSTS actifs' : '<strong>non</strong>' ?><?= $conn['fwdProto'] !== '' ? ' (le proxy indique <code>' . e($conn['fwdProto']) . '</code>)' : '' ?></li>
+  </ul>
+  <?php if ($connProblem): ?>
+    <p class="small">Le site est en HTTPS mais l'application ne le voit pas, ou ne voit que l'adresse du proxy :
+    les limites par IP seraient partagées par tous les visiteurs et le cookie partirait sans <code>Secure</code>.
+    Indiquez l'adresse du proxy dans <code>app.trust_proxy</code> (voir <code>config.example.php</code>).</p>
+  <?php endif; ?>
+</details>
 
 <div class="stat-cards">
   <div class="card stat"><span class="muted small">Inscrits</span><strong><?= (int)$stats['users'] ?></strong></div>

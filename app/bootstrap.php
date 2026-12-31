@@ -58,7 +58,7 @@ if (PHP_SAPI !== 'cli') {
 }
 
 if (PHP_SAPI !== 'cli' && !defined('NO_SESSION')) {
-    $secure = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+    $secure = request_is_https();   // HTTPS vu directement ou transmis par le proxy de l'hébergeur
     session_name('EDTSESSID');
     // Cookie limité au dossier de l'application (ex. /planning/public/) : il ne se mélange pas
     // avec ceux d'une autre application du même domaine (WinFiol...).
