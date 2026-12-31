@@ -27,6 +27,7 @@ render_header('Vos données', $user, 'donnees');
         <tr><td>Tentatives de connexion et demandes d'email (adresse email, adresse IP)</td><td>Bloquer les essais de mots de passe et les envois abusifs</td><td>1 jour</td></tr>
         <tr><td>Adresses IP de vos connexions réussies, sous forme d'empreinte illisible</td><td>Vous laisser entrer même si quelqu'un essaie de deviner votre mot de passe</td><td>90 jours après la dernière connexion depuis cette adresse</td></tr>
         <tr><td>Journal des échecs d'envoi (adresse email masquée)</td><td>Réparer les problèmes d'envoi</td><td>30 jours</td></tr>
+        <tr><td>Consultations de votre compte par l'administration (date, administrateur)</td><td>Que vous sachiez qui a consulté votre compte</td><td>1 an</td></tr>
         <tr><td>Sauvegardes de la base</td><td>Pouvoir tout restaurer après une panne</td><td>14 jours</td></tr>
       </tbody>
     </table>
@@ -37,7 +38,7 @@ render_header('Vos données', $user, 'donnees');
     <li><strong>Brevo</strong>, le service qui envoie les emails (confirmation, mot de passe oublié, rappels) : votre nom, votre adresse email et le contenu de l'email.</li>
     <li><strong>Le service de notification de votre navigateur</strong> (Google pour Chrome et Android, Apple pour Safari et iPhone, Mozilla pour Firefox) transmet les rappels à votre appareil. Le contenu est <strong>chiffré</strong> : ce service ne peut pas le lire.</li>
     <li><strong>L'hébergeur</strong> du site stocke la base de données et les sauvegardes.</li>
-    <li>Les administrateurs du site voient la liste des comptes (nom, email, dates d'inscription et de connexion, nombre de créneaux), jamais le contenu de votre emploi du temps.</li>
+    <li><strong>Les administrateurs du site</strong> peuvent consulter, sans pouvoir les modifier, toutes les informations de votre compte : profil, catégories, créneaux (avec lieux et notes), tâches, appareils abonnés, noms des clés API et échecs de connexion. Chaque consultation est enregistrée pendant un an, et vous la voyez dans Compte &gt; Mes données. Personne ne peut voir votre mot de passe.</li>
   </ul>
 
   <h2>Vos droits</h2>
