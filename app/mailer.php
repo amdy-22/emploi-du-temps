@@ -7,6 +7,11 @@ declare(strict_types=1);
  */
 function send_mail(string $toEmail, string $toName, string $subject, string $html, string $text): bool
 {
+    // Sans app.url, les liens des emails dépendraient de l'en-tête Host, choisi par le visiteur
+    if (trim((string)config('app.url', '')) === '') {
+        app_log('email', "Envoi refusé : app.url est vide dans config/config.php (liens d'email impossibles à construire sans risque).");
+        return false;
+    }
     $key = (string)config('mail.brevo_api_key', '');
     if ($key === '') {
         $dir = __DIR__ . '/../storage';

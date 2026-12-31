@@ -114,6 +114,11 @@ render_header('Administration', $user, 'admin');
   <p class="muted">Vue d'ensemble des comptes. Le contenu des emplois du temps reste privé.</p>
 </div>
 
+<?php if (trim((string)config('app.url', '')) === ''): ?>
+<div class="flash flash-error" role="alert">
+  <strong>Aucun email ne part :</strong> renseignez <code>app.url</code> (adresse publique du site) dans <code>config/config.php</code>.
+</div>
+<?php endif; ?>
 <?php if ($dbVersion < $codeVersion): ?>
 <div class="flash flash-error" role="alert">
   <strong>Base de données à mettre à jour</strong> (version <?= $dbVersion ?>, le code attend la version <?= $codeVersion ?>).
