@@ -89,3 +89,17 @@ test('adresses d\'abonnement : https public uniquement', function () {
     ok(!push_endpoint_valid('https://localhost/x'), 'localhost refusé');
     ok(!push_endpoint_valid('pas une url'), 'texte refusé');
 });
+
+test('liste blanche des services de notification (anti-SSRF)', function () {
+    foreach (['https://fcm.googleapis.com/fcm/send/abc', 'https://updates.push.services.mozilla.com/wpush/v2/x',
+              'https://web.push.apple.com/QWxh', 'https://wns2-par02p.notify.windows.com/w/?token=x'] as $ok) {
+        ok(push_endpoint_valid($ok), $ok);
+    }
+    foreach (['https://2130706433/x', 'https://127.1/x', 'https://0x7f000001/x', 'https://[::1]/x', 'https://localtest.me/x',
+              'https://169.254.169.254/latest', 'https://fcm.googleapis.com.evil.com/x', 'https://evilfcm.googleapis.com/x',
+              'https://push.apple.com/x', 'https://fcm.googleapis.com:8443/x', 'https://user@fcm.googleapis.com/x',
+              'https://evil.com\\@fcm.googleapis.com/x', 'https://fcm.googleapis.com/x y', 'http://fcm.googleapis.com/x'] as $bad) {
+        ok(!push_endpoint_valid($bad), "refusé : $bad");
+    }
+    ok(!push_endpoint_valid('https://fcm.googleapis.com/' . str_repeat('a', 2100)), 'adresse trop longue');
+});

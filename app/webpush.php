@@ -127,15 +127,43 @@ function push_public_key(): string
 }
 
 /** Une adresse d'abonnement acceptable (https, pas une adresse locale : évite d'envoyer des requêtes dans le réseau interne). */
+/**
+ * Services de notification des navigateurs : ce sont les seules adresses qu'un navigateur
+ * donne à PushManager.subscribe(). Tout autre hôte est refusé, ce qui empêche d'utiliser
+ * le serveur pour joindre une machine interne (SSRF) ou un serveur volontairement lent.
+ * Un hôte « .exemple.com » accepte aussi tous ses sous-domaines.
+ */
+const PUSH_MAX_DEVICES = 10;   // appareils abonnés par compte
+
+const PUSH_HOSTS = [
+    'fcm.googleapis.com',                 // Chrome, Edge sur Android, Samsung Internet, Opera
+    'updates.push.services.mozilla.com',  // Firefox
+    'push.services.mozilla.com',
+    '.push.apple.com',                    // Safari (macOS, iPhone, iPad)
+    '.notify.windows.com',                // Edge sur Windows
+];
+
 function push_endpoint_valid(string $endpoint): bool
 {
+    if (strlen($endpoint) > 2000 || preg_match('/[\s\\\\@]/', $endpoint)) return false;
     $p = parse_url($endpoint);
-    if (!$p || empty($p['host'])) return false;
-    if (config('push.allow_insecure_endpoints', false)) return in_array($p['scheme'] ?? '', ['http', 'https'], true);
-    if (($p['scheme'] ?? '') !== 'https') return false;
+    if (!$p || empty($p['host']) || isset($p['user']) || isset($p['pass'])) return false;
+    if (config('push.allow_insecure_endpoints', false)) {
+        // Tests uniquement : faux service de notification sur la machine
+        return in_array($p['scheme'] ?? '', ['http', 'https'], true);
+    }
+    if (($p['scheme'] ?? '') !== 'https' || (isset($p['port']) && (int)$p['port'] !== 443)) return false;
     $host = strtolower($p['host']);
-    return !filter_var($host, FILTER_VALIDATE_IP) && $host !== 'localhost' && !str_ends_with($host, '.local');
+    foreach (array_merge(PUSH_HOSTS, (array)config('push.extra_hosts', [])) as $allowed) {
+        $allowed = strtolower((string)$allowed);
+        if ($allowed === '') continue;
+        if ($allowed[0] === '.' ? str_ends_with($host, $allowed) && strlen($host) > strlen($allowed) : $host === $allowed) {
+            return true;
+        }
+    }
+    return false;
 }
+
 
 /**
  * Envoie une notification à un abonnement. Retourne le code HTTP du service de push
@@ -159,7 +187,10 @@ function webpush_send(array $sub, array $message, int $ttl = 3600, ?string &$res
     curl_setopt_array($ch, [
         CURLOPT_POST           => true,
         CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT        => 10,
+        CURLOPT_CONNECTTIMEOUT => 3,       // un service de notification répond vite :
+        CURLOPT_TIMEOUT        => 5,       // on n'attend pas un serveur lent
+        CURLOPT_FOLLOWLOCATION => false,   // pas de redirection vers une autre adresse
+        CURLOPT_PROTOCOLS      => config('push.allow_insecure_endpoints', false) ? CURLPROTO_HTTP | CURLPROTO_HTTPS : CURLPROTO_HTTPS,
         CURLOPT_HTTPHEADER     => [
             'Authorization: vapid t=' . $jwt . ', k=' . push_public_key(),
             'Content-Type: application/octet-stream',
@@ -183,10 +214,15 @@ function webpush_send(array $sub, array $message, int $ttl = 3600, ?string &$res
 function push_to_user(int $uid, array $message): int
 {
     if (!push_configured()) return 0;
-    $st = db()->prepare('SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = ?');
+    $st = db()->prepare('SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = ? ORDER BY id DESC LIMIT ' . PUSH_MAX_DEVICES);
     $st->execute([$uid]);
     $sent = 0;
     foreach ($st->fetchAll() as $sub) {
+        // Abonnement enregistré avant la liste blanche, ou devenu invalide : retiré sans envoi
+        if (!push_endpoint_valid($sub['endpoint'])) {
+            db()->prepare('DELETE FROM push_subscriptions WHERE id = ?')->execute([$sub['id']]);
+            continue;
+        }
         try {
             $code = webpush_send($sub, $message, 3600, $response);
         } catch (Throwable $e) {

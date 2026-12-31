@@ -35,7 +35,7 @@ switch ($_GET['action'] ?? '') {
         $endpoint = (string)($in['endpoint'] ?? '');
         $p256dh = (string)($in['keys']['p256dh'] ?? '');
         $auth = (string)($in['keys']['auth'] ?? '');
-        if (!push_endpoint_valid($endpoint) || strlen($endpoint) > 2000
+        if (!push_endpoint_valid($endpoint)
             || strlen(b64url_decode($p256dh)) !== 65 || strlen(b64url_decode($auth)) !== 16) {
             json_response(['ok' => false, 'error' => 'Abonnement invalide.'], 422);
         }
@@ -46,6 +46,14 @@ switch ($_GET['action'] ?? '') {
                                                user_agent = VALUES(user_agent)')
             ->execute([$uid, $endpoint, hash('sha256', $endpoint), $p256dh, $auth,
                        mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255)]);
+        // Au plus PUSH_MAX_DEVICES appareils : les plus anciens laissent la place
+        $st = db()->prepare('SELECT id FROM push_subscriptions WHERE user_id = ? ORDER BY COALESCE(last_used_at, created_at) DESC, id DESC');
+        $st->execute([$uid]);
+        $old = array_slice($st->fetchAll(PDO::FETCH_COLUMN), PUSH_MAX_DEVICES);
+        if ($old) {
+            db()->prepare('DELETE FROM push_subscriptions WHERE user_id = ? AND id IN (' . implode(',', array_map('intval', $old)) . ')')
+                ->execute([$uid]);
+        }
         json_response(['ok' => true]);
 
     case 'push_unsubscribe':
