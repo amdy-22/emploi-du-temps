@@ -3,7 +3,7 @@ from common import *
 # ---------- Inscription + vérification email ----------
 a = C()
 a.post("register", {"name": "Alex", "email": "alex@test.bj", "password": "secret123", "password_confirm": "secret123"}, "register")
-check("email de confirmation a été envoyé" in a.html, "inscription : email de confirmation envoyé")
+check("Presque fini" in a.html, "inscription : email de confirmation envoyé")
 a.post("login", {"email": "alex@test.bj", "password": "secret123"}, "login")
 check("pas encore confirmée" in a.html, "connexion refusée tant que l'email n'est pas confirmé")
 a.get(last_link("verify"))

@@ -11,6 +11,7 @@ $sent = false;
 
 if ($open && is_post()) {
     csrf_check();
+    $start = microtime(true);
     $name = input('name');
     $email = mb_strtolower(input('email'));
     $pass = $_POST['password'] ?? '';
@@ -25,13 +26,28 @@ if ($open && is_post()) {
         $errors['email'] = "Ce service est en phase de test : l'inscription est réservée à quelques utilisateurs.";
     }
 
+    $existing = null;
     if (!$errors) {
-        $st = db()->prepare('SELECT 1 FROM users WHERE email = ?');
+        $st = db()->prepare('SELECT id, name, email, email_verified_at FROM users WHERE email = ?');
         $st->execute([$email]);
-        if ($st->fetchColumn()) $errors['email'] = 'Un compte existe déjà avec cette adresse.';
+        $existing = $st->fetch() ?: null;
+        if ($existing && !verification_required()) {
+            // Sans confirmation par email, impossible de rester neutre : on le dit
+            $errors['email'] = 'Un compte existe déjà avec cette adresse.';
+        }
     }
 
-    if (!$errors) {
+    if (!$errors && $existing) {
+        // Adresse déjà inscrite : même écran que pour une nouvelle inscription, et c'est le titulaire
+        // qui est prévenu par email (confirmation renvoyée, ou « vous avez déjà un compte »)
+        password_hash($pass, PASSWORD_DEFAULT);   // même calcul, même durée
+        if (mail_throttle_ok('verify', $email)) {
+            $existing['email_verified_at'] ? send_account_exists_email($existing) : send_verification_email($existing);
+        }
+        $_SESSION['pending_verify'] = (int)$existing['id'];
+        respond_no_faster_than($start);
+        $sent = true;
+    } elseif (!$errors) {
         $pdo = db();
         $pdo->beginTransaction();
         $pdo->prepare('INSERT INTO users (name, email, password_hash, email_verified_at) VALUES (?, ?, ?, ?)')
@@ -47,6 +63,7 @@ if ($open && is_post()) {
                 send_verification_email(['id' => $uid, 'name' => $name, 'email' => $email]);
             }
             $_SESSION['pending_verify'] = $uid;
+            respond_no_faster_than($start);
             $sent = true;
         } else {
             login_user($uid);
@@ -61,8 +78,8 @@ render_header('Créer un compte');
 <div class="auth-card">
   <h1><?= e(app_name()) ?></h1>
 <?php if ($sent): ?>
-  <div class="flash flash-success">Compte créé ! Un email de confirmation a été envoyé à <strong><?= e($email) ?></strong>.</div>
-  <p>Cliquez sur le lien qu'il contient pour activer votre compte. Pensez à regarder dans les courriers indésirables.</p>
+  <div class="flash flash-success">Presque fini ! Un email vient d'être envoyé à <strong><?= e($email) ?></strong>.</div>
+  <p>Ouvrez-le pour activer votre compte. Pensez à regarder dans les courriers indésirables.</p>
   <form method="post" action="<?= url('verify') ?>">
     <?= csrf_field() ?>
     <button type="submit" name="action" value="resend" class="btn btn-block">Renvoyer l'email</button>

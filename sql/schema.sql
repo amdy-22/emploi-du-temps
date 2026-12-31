@@ -186,6 +186,15 @@ CREATE TABLE IF NOT EXISTS app_log (
   KEY idx_log_date (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- IP d'où chaque compte s'est déjà connecté (empreintes), autorisées même pendant une attaque
+CREATE TABLE IF NOT EXISTS login_known_ips (
+  user_id INT UNSIGNED NOT NULL,
+  ip_hash CHAR(64) NOT NULL,
+  last_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, ip_hash),
+  CONSTRAINT fk_known_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Suivi des migrations (php cron/migrate.php)
 CREATE TABLE IF NOT EXISTS schema_version (
   version    INT UNSIGNED PRIMARY KEY,
@@ -193,4 +202,4 @@ CREATE TABLE IF NOT EXISTS schema_version (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Version du schéma ci-dessus : à augmenter avec chaque nouveau sql/migration_vN.sql
-INSERT IGNORE INTO schema_version (version) VALUES (6);
+INSERT IGNORE INTO schema_version (version) VALUES (7);

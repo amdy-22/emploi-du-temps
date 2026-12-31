@@ -7,14 +7,15 @@ if (is_post()) {
     csrf_check();
     $uid = (int)($_SESSION['pending_verify'] ?? 0);
     if ($uid) {
-        $st = db()->prepare('SELECT id, name, email FROM users WHERE id = ? AND email_verified_at IS NULL');
+        $start = microtime(true);
+        $st = db()->prepare('SELECT id, name, email, email_verified_at FROM users WHERE id = ?');
         $st->execute([$uid]);
         if (($u = $st->fetch()) && mail_throttle_ok('verify', $u['email'])) {
-            send_verification_email($u);
-            flash('success', 'Un nouvel email de confirmation a été envoyé à ' . $u['email'] . '.');
-        } elseif ($u) {
-            flash('info', 'Un email vient déjà d\'être envoyé. Patientez quelques minutes avant d\'en demander un nouveau.');
+            $u['email_verified_at'] ? send_account_exists_email($u) : send_verification_email($u);
         }
+        respond_no_faster_than($start);
+        // Message identique dans tous les cas (adresse déjà confirmée ou non, limite atteinte ou non)
+        flash('info', 'Si cette adresse attend encore une confirmation, un nouvel email vient de partir. Comptez une minute entre deux demandes.');
     }
     redirect('login');
 }

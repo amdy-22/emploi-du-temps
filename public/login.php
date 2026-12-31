@@ -15,13 +15,15 @@ if (is_post()) {
     $pass = $_POST['password'] ?? '';
 
     if (too_many_attempts($email)) {
-        $error = 'Trop de tentatives. Réessayez dans ' . LOGIN_WINDOW_MIN . ' minutes.';
+        $error = 'Trop de tentatives. Réessayez dans ' . LOGIN_WINDOW_MIN . ' minutes, ou choisissez un nouveau mot de passe (« Mot de passe oublié »).';
     } else {
         $st = db()->prepare('SELECT id, password_hash, email_verified_at, disabled_at FROM users WHERE email = ?');
         $st->execute([$email]);
         $u = $st->fetch();
 
-        if ($u && is_string($pass) && password_verify($pass, $u['password_hash'])) {
+        // Toujours un calcul bcrypt, compte existant ou non : même temps de réponse
+        $hashOk = password_verify(is_string($pass) ? $pass : '', $u ? $u['password_hash'] : DUMMY_PASSWORD_HASH);
+        if ($u && is_string($pass) && $hashOk) {
             clear_attempts($email);
             if (!email_allowed($email)) {
                 $error = "Ce service est en phase de test : l'accès est réservé à quelques utilisateurs.";

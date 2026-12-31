@@ -8,6 +8,7 @@ $done = false;
 $email = '';
 if (is_post()) {
     csrf_check();
+    $start = microtime(true);
     $email = mb_strtolower(input('email'));
     if (filter_var($email, FILTER_VALIDATE_EMAIL) && mail_throttle_ok('reset', $email)) {
         $st = db()->prepare('SELECT id, name, email FROM users WHERE email = ? AND disabled_at IS NULL');
@@ -16,7 +17,8 @@ if (is_post()) {
             send_reset_email($u);
         }
     }
-    // Même message dans tous les cas : on ne révèle pas si l'adresse a un compte.
+    // Même message et même durée dans tous les cas : on ne révèle pas si l'adresse a un compte.
+    respond_no_faster_than($start);
     $done = true;
 }
 

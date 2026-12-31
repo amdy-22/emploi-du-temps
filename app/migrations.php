@@ -43,6 +43,7 @@ function schema_current_version(): int
         if ($v !== null && $v !== false) return (int)$v;
     }
     if (!db_table_exists('users')) return 0;                          // base vide
+    if (db_table_exists('login_known_ips')) return 7;
     if (db_table_exists('api_rate') && db_table_exists('app_log')) return 6;
     if (db_column_exists('users', 'session_version')) return 5;
     if (db_table_exists('push_subscriptions')) return 4;

@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 const MAX_LOGIN_ATTEMPTS = 5;      // par email + IP
 const LOGIN_WINDOW_MIN   = 15;     // fenêtre en minutes
+const ACCOUNT_MAX_FAILS  = 30;     // échecs par compte et par heure, toutes IP confondues
+// Empreinte bcrypt d'un mot de passe aléatoire : vérifiée quand le compte n'existe pas,
+// pour que la réponse prenne le même temps (on ne révèle pas quelles adresses ont un compte)
+const DUMMY_PASSWORD_HASH = '$2y$10$XHr9wGHYJXXEKH6lBFKP1.6gSCCBYc3y7P8E.DZWPs9adsNlelWVu';
 const VERIFY_TOKEN_HOURS = 48;
 const RESET_TOKEN_MINUTES = 60;
 
@@ -59,6 +63,9 @@ function login_user(int $id): void
     $_SESSION['sv'] = (int)$st->fetchColumn();
     unset($_SESSION['csrf']);
     db()->prepare('UPDATE users SET last_login_at = NOW() WHERE id = ?')->execute([$id]);
+    // IP connue du compte : elle reste autorisée même si le compte subit une attaque
+    db()->prepare('INSERT INTO login_known_ips (user_id, ip_hash) VALUES (?, ?)
+                   ON DUPLICATE KEY UPDATE last_at = NOW()')->execute([$id, known_ip_hash()]);
 }
 
 /**
@@ -135,7 +142,22 @@ function too_many_attempts(string $email): bool
          WHERE email = ? AND ip = ? AND attempted_at > (NOW() - INTERVAL ' . LOGIN_WINDOW_MIN . ' MINUTE)'
     );
     $st->execute([$email, client_ip()]);
-    return (int)$st->fetchColumn() >= MAX_LOGIN_ATTEMPTS;
+    if ((int)$st->fetchColumn() >= MAX_LOGIN_ATTEMPTS) return true;
+
+    // Force brute répartie sur beaucoup d'IP : au-delà de ACCOUNT_MAX_FAILS échecs en une heure,
+    // le compte n'accepte plus que les IP d'où il s'est déjà connecté (le vrai titulaire n'est pas bloqué)
+    $st = db()->prepare('SELECT COUNT(*) FROM login_attempts WHERE email = ? AND attempted_at > NOW() - INTERVAL 1 HOUR');
+    $st->execute([$email]);
+    if ((int)$st->fetchColumn() < ACCOUNT_MAX_FAILS) return false;
+    $st = db()->prepare('SELECT COUNT(*) FROM login_known_ips k JOIN users u ON u.id = k.user_id WHERE u.email = ? AND k.ip_hash = ?');
+    $st->execute([$email, known_ip_hash()]);
+    return !(int)$st->fetchColumn();
+}
+
+/** Empreinte de l'IP du visiteur (on ne garde pas l'adresse elle-même pour les connexions réussies). */
+function known_ip_hash(): string
+{
+    return hash('sha256', 'edt-ip:' . client_ip());
 }
 
 function record_failed_attempt(string $email): void
@@ -191,6 +213,32 @@ function send_verification_email(array $user): bool
     return send_mail($user['email'], $user['name'], 'Activez votre compte ' . app_name(), $html, $text);
 }
 
+/** Inscription tentée avec une adresse qui a déjà un compte : on prévient le titulaire. */
+function send_account_exists_email(array $user): bool
+{
+    $url = app_url('forgot');
+    $html = mail_layout(
+        'Vous avez déjà un compte',
+        '<p>Bonjour ' . e($user['name']) . ',</p><p>Quelqu\'un, peut-être vous, a voulu créer un compte ' . e(app_name())
+        . ' avec cette adresse. Elle a déjà un compte : connectez-vous, ou choisissez un nouveau mot de passe si vous l\'avez oublié.</p>'
+        . '<p>Si vous n\'êtes pas à l\'origine de cette demande, ignorez simplement cet email.</p>',
+        $url, 'Choisir un nouveau mot de passe'
+    );
+    $text = "Bonjour {$user['name']},\n\nQuelqu'un a voulu créer un compte avec cette adresse, qui en a déjà un.\n"
+          . "Mot de passe oublié : $url\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet email.\n";
+    return send_mail($user['email'], $user['name'], 'Vous avez déjà un compte ' . app_name(), $html, $text);
+}
+
+/**
+ * Attend que la requête ait duré au moins $seconds depuis $start : la réponse prend le même temps
+ * qu'un email parte (compte existant) ou non (adresse inconnue).
+ */
+function respond_no_faster_than(float $start, float $seconds = 1.2): void
+{
+    $left = $seconds - (microtime(true) - $start);
+    if ($left > 0) usleep((int)($left * 1e6));
+}
+
 function send_reset_email(array $user): bool
 {
     $token = create_user_token((int)$user['id'], 'reset', RESET_TOKEN_MINUTES);
@@ -204,8 +252,9 @@ function send_reset_email(array $user): bool
     return send_mail($user['email'], $user['name'], 'Réinitialisation de votre mot de passe', $html, $text);
 }
 
-const MAIL_PER_ADDRESS_HOUR = 5;    // emails d'un même type vers une même adresse, par heure
-const MAIL_PER_IP_HOUR      = 20;   // tous emails confondus depuis une même IP, par heure
+const MAIL_PER_ADDRESS_IP_HOUR = 5;   // emails d'un même type vers une adresse, depuis une même IP, par heure
+const MAIL_PER_ADDRESS_HOUR    = 10;  // même type, même adresse, toutes IP confondues (protège la boîte mail)
+const MAIL_PER_IP_HOUR         = 20;  // tous emails confondus depuis une même IP, par heure
 
 /**
  * Limite d'envoi des emails, enregistrée en base (et non dans la session, qu'il suffit
@@ -217,11 +266,13 @@ function mail_throttle_ok(string $kind, string $email): bool
 {
     $email = mb_strtolower(trim($email));
     $st = db()->prepare('SELECT
-            SUM(sent_at > NOW() - INTERVAL 1 MINUTE), COUNT(*)
+            SUM(sent_at > NOW() - INTERVAL 1 MINUTE), COUNT(*), SUM(ip = ?)
           FROM email_throttle WHERE kind = ? AND email = ? AND sent_at > NOW() - INTERVAL 1 HOUR');
-    $st->execute([$kind, $email]);
-    [$lastMinute, $lastHour] = array_map('intval', $st->fetch(PDO::FETCH_NUM));
-    if ($lastMinute > 0 || $lastHour >= MAIL_PER_ADDRESS_HOUR) return false;
+    $st->execute([client_ip(), $kind, $email]);
+    [$lastMinute, $lastHour, $fromThisIp] = array_map('intval', $st->fetch(PDO::FETCH_NUM));
+    // Un tiers ne peut pas épuiser à lui seul la limite d'une adresse : il est arrêté à 5 par heure,
+    // et chaque email envoyé arrive de toute façon au titulaire, qui peut en utiliser le lien
+    if ($lastMinute > 0 || $fromThisIp >= MAIL_PER_ADDRESS_IP_HOUR || $lastHour >= MAIL_PER_ADDRESS_HOUR) return false;
 
     $st = db()->prepare('SELECT COUNT(*) FROM email_throttle WHERE ip = ? AND sent_at > NOW() - INTERVAL 1 HOUR');
     $st->execute([client_ip()]);

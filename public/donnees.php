@@ -25,6 +25,7 @@ render_header('Vos données', $user, 'donnees');
         <tr><td>Clés API et lien d'abonnement agenda</td><td>Les applications que vous y avez connectées. Stockés sous forme d'empreinte, illisibles</td><td>Jusqu'à leur révocation</td></tr>
         <tr><td>Session de connexion</td><td>Rester connecté</td><td><?= $sessionDays ?> jours sans visite</td></tr>
         <tr><td>Tentatives de connexion et demandes d'email (adresse email, adresse IP)</td><td>Bloquer les essais de mots de passe et les envois abusifs</td><td>1 jour</td></tr>
+        <tr><td>Adresses IP de vos connexions réussies, sous forme d'empreinte illisible</td><td>Vous laisser entrer même si quelqu'un essaie de deviner votre mot de passe</td><td>90 jours après la dernière connexion depuis cette adresse</td></tr>
         <tr><td>Journal des échecs d'envoi (adresse email masquée)</td><td>Réparer les problèmes d'envoi</td><td>30 jours</td></tr>
         <tr><td>Sauvegardes de la base</td><td>Pouvoir tout restaurer après une panne</td><td>14 jours</td></tr>
       </tbody>
