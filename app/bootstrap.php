@@ -19,6 +19,25 @@ if (!empty($GLOBALS['config']['app']['debug'])) {
 
 require __DIR__ . '/db.php';
 
+/**
+ * Page d'où vient la requête (en-tête Referer), si elle est sur ce site et à l'intérieur de l'application ;
+ * null sinon. Le chemin est limité à des caractères sûrs : pas d'antislash ni de « // », que les
+ * navigateurs pourraient lire comme l'adresse d'un autre site.
+ */
+function same_site_back(): ?string
+{
+    $ref = parse_url((string)($_SERVER['HTTP_REFERER'] ?? ''));
+    if (!$ref || empty($ref['host']) || empty($ref['path'])) return null;
+    $origin = strtolower($ref['host']) . (isset($ref['port']) ? ':' . $ref['port'] : '');
+    if ($origin !== strtolower((string)($_SERVER['HTTP_HOST'] ?? ''))) return null;
+    $path = $ref['path'];
+    $query = $ref['query'] ?? '';
+    if (!preg_match('#^/[A-Za-z0-9/_.\-]*$#', $path) || str_contains($path, '//') || str_contains($path, '..')) return null;
+    if (!str_starts_with($path, base_path())) return null;   // base_path() finit par « / »
+    if ($query !== '' && !preg_match('#^[A-Za-z0-9=&_.\-%]*$#', $query)) return null;
+    return $path . ($query !== '' ? '?' . $query : '');
+}
+
 // Limite de compte atteinte (créneaux, tâches, catégories) : message clair au lieu d'une erreur 500
 set_exception_handler(function (Throwable $e): void {
     if (!$e instanceof QuotaExceeded) {
@@ -35,10 +54,7 @@ set_exception_handler(function (Throwable $e): void {
     }
     flash('error', $e->getMessage());
     // Retour à la page d'où vient la demande, si elle est sur ce site
-    $ref = (string)($_SERVER['HTTP_REFERER'] ?? '');
-    $back = parse_url($ref, PHP_URL_HOST) === ($_SERVER['HTTP_HOST'] ?? '') ? (parse_url($ref, PHP_URL_PATH) ?: '') . (($q = parse_url($ref, PHP_URL_QUERY)) ? '?' . $q : '') : '';
-    if (!str_starts_with($back, '/') || str_starts_with($back, '//')) $back = '';   // jamais vers un autre site
-    header('Location: ' . ($back !== '' ? $back : base_path() . url('week')), true, 303);
+    header('Location: ' . (same_site_back() ?? base_path() . url('week')), true, 303);
     exit;
 });
 require __DIR__ . '/helpers.php';
@@ -81,6 +97,9 @@ if (PHP_SAPI !== 'cli' && !defined('NO_SESSION')) {
         'samesite' => 'Lax',
     ];
     session_set_cookie_params(['lifetime' => $sessionLife] + $cookieOptions);
+    ini_set('session.use_strict_mode', '1');   // refuse un identifiant de session inventé par le visiteur
+    ini_set('session.use_only_cookies', '1');
+    ini_set('session.use_trans_sid', '0');
     session_start();
     // Chaque visite repousse l'échéance : on n'est déconnecté qu'après $sessionLife sans venir
     // (une nouvelle session reçoit déjà son cookie de session_start)
