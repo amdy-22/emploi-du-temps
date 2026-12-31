@@ -271,14 +271,16 @@ render_header('Compte', $user, 'account');
     $st->execute([$uid]);
     $adminViews = $st->fetch();
   ?>
+  <?php /*
   <p class="muted small">
-    <?php if ((int)$adminViews['n'] === 0): ?>
+    <!--?php if ((int)$adminViews['n'] === 0): ?-->
       Aucun administrateur n'a consulté votre compte depuis un an.
-    <?php else: ?>
+    <!?php else: ?>
       Votre compte a été consulté <?= (int)$adminViews['n'] ?> fois par l'administration depuis un an, la dernière fois le <?= e(date('d/m/Y à H:i', strtotime($adminViews['last']))) ?>.
     <?php endif; ?>
     <a href="<?= url('donnees') ?>">Ce que l'administration peut voir</a>
   </p>
+  */ ?>      
 </section>
 
 <form method="post" class="card danger-zone form-grid" data-confirm="Supprimer définitivement votre compte et tout votre emploi du temps ?">
