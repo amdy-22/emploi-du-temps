@@ -77,6 +77,7 @@ try {
     db()->exec('DELETE FROM email_throttle WHERE sent_at < NOW() - INTERVAL 1 DAY');
     db()->exec('DELETE FROM app_log WHERE created_at < NOW() - INTERVAL 30 DAY');
     db()->exec('DELETE FROM login_known_ips WHERE last_at < NOW() - INTERVAL 90 DAY');
+    db()->exec('DELETE FROM admin_views WHERE viewed_at < NOW() - INTERVAL 1 YEAR');
 } catch (PDOException) {
     // migration v6 pas encore faite
 }

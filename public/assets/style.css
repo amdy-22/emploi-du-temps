@@ -635,3 +635,7 @@ details.task-group[open] > summary { margin-bottom: .75rem; }
   border: 1px dashed color-mix(in srgb, var(--primary) 45%, transparent); }
 .ev-more:hover { background: color-mix(in srgb, var(--primary) 20%, var(--card)); }
 @media print { .ev-more { display: none; } }
+
+/* Fiche d'un compte (administration) */
+.cat-list { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
+.cat-list li { display: inline-flex; align-items: center; }

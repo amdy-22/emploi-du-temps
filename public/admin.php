@@ -111,7 +111,7 @@ render_header('Administration', $user, 'admin');
 ?>
 <div class="page-head">
   <h1>Administration</h1>
-  <p class="muted">Vue d'ensemble des comptes. Le contenu des emplois du temps reste privé.</p>
+  <p class="muted">Vue d'ensemble des comptes. Cliquez sur un nom pour voir tout le compte, en lecture seule : chaque consultation est enregistrée et visible par l'utilisateur.</p>
 </div>
 
 <?php if (trim((string)config('app.url', '')) === ''): ?>
@@ -210,7 +210,7 @@ render_header('Administration', $user, 'admin');
     <tbody>
     <?php foreach ($users as $u): ?>
       <tr class="<?= $u['disabled_at'] ? 'is-disabled' : '' ?>">
-        <td><strong><?= e($u['name']) ?></strong><?= $u['is_admin'] ? ' <span class="badge">admin</span>' : '' ?><br><span class="muted small"><?= e($u['email']) ?></span></td>
+        <td><a href="<?= url('admin-user') ?>?id=<?= (int)$u['id'] ?>"><strong><?= e($u['name']) ?></strong></a><?= $u['is_admin'] ? ' <span class="badge">admin</span>' : '' ?><br><span class="muted small"><?= e($u['email']) ?></span></td>
         <td class="small"><?= e($fmt($u['created_at'])) ?></td>
         <td class="small"><?= e($fmt($u['last_login_at'])) ?></td>
         <td><?= (int)$u['n_events'] ?></td>
