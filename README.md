@@ -67,6 +67,11 @@ Toute personne qui a l'URL peut créer un compte. Chaque utilisateur ne voit que
 - En-têtes `Content-Security-Policy` (aucun script hors des fichiers du site), `Strict-Transport-Security` en HTTPS (désactivable : `app.hsts`), version de PHP masquée
 - Quotas par compte (20 000 créneaux, 5 000 tâches, 200 catégories ; réglables : `quotas`) et API limitée à 120 requêtes par minute et par clé (`api.rate_per_minute`)
 - Fichiers Excel vérifiés avant lecture (taille décompressée, colonnes, lignes) ; mots de passe de 8 caractères à 72 octets
+- Notifications : seuls les services des navigateurs (Google, Apple, Mozilla, Microsoft) sont acceptés comme adresse d'appareil, 10 appareils par compte, 5 s d'attente au plus
+- Comptes impossibles à deviner : inscription, renvoi de confirmation et « mot de passe oublié » répondent pareil et dans le même temps ; connexion à temps constant
+- Force brute répartie : après 30 échecs en une heure sur un compte, seules les IP d'où il s'est déjà connecté sont acceptées ; inscriptions limitées à 5 par heure et par IP
+- Mots de passe courants, trop simples ou reprenant le nom ou l'email refusés ; mot de passe redemandé pour créer une clé API ou un lien d'agenda
+- Derrière le proxy d'un hébergeur (AlwaysData), l'IP du visiteur et le HTTPS sont lus dans `X-Real-IP` / `X-Forwarded-Proto` (`app.trust_proxy`) ; vérification dans Admin > « Connexion vue par l'application »
 - Page **Vos données** (lien en pied de page) : ce qui est conservé, combien de temps, export et suppression ; adresse de contact facultative `app.contact_email`
 
 ## Installation

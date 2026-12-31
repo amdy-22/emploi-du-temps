@@ -57,6 +57,6 @@ for t in tests/e2e/test_*.py; do
   db "$E2E_DB" -e "UPDATE users SET disabled_at = NULL; DELETE FROM email_throttle; DELETE FROM api_rate; DELETE FROM login_attempts; DELETE FROM push_subscriptions" 2>/dev/null || true
   if out=$(python3 "$t" 2>&1); then status=ok; else status=ÉCHEC; FAILED=1; fi
   printf '%-34s %s  (%s)\n' "$(basename "$t")" "$status" "$(grep -c '^OK ' <<<"$out") vérifications réussies"
-  [[ $status == ok ]] || grep -E "^FAIL|Traceback|Error" <<<"$out" | sed 's/^/    /'
+  [[ $status == ok ]] || grep -E "^FAIL|Traceback|Error|File \".*test_" <<<"$out" | sed 's/^/    /'
 done
 [[ $FAILED == 0 ]] && echo "Tous les tests de bout en bout sont passés." || { echo "Des tests ont échoué." >&2; exit 1; }

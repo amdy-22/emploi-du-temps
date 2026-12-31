@@ -47,6 +47,8 @@ php cron/backup.php     # sauvegarde d'abord
 php cron/migrate.php    # applique seulement les migrations manquantes
 ```
 
+Ensuite, ouvrez la page **Admin** : l'encadré « Connexion vue par l'application » doit afficher votre vraie adresse IP et « HTTPS : oui ». S'il signale un réglage à corriger, l'adresse du proxy d'AlwaysData n'est pas reconnue : copiez l'adresse « connexion reçue de » affichée et mettez-la dans `'trust_proxy' => ['cette.adresse']` (partie `'app'` de `config/config.php`).
+
 L'application envoie l'en-tête HSTS en HTTPS : il vaut pour tout `winfiol.alwaysdata.net`, WinFiol compris, que le navigateur ouvrira toujours en HTTPS. Pour l'éviter, mettez `'hsts' => false` dans la partie `'app'` de `config/config.php`.
 
 ## 4. Configurer
