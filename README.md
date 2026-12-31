@@ -72,6 +72,7 @@ Toute personne qui a l'URL peut créer un compte. Chaque utilisateur ne voit que
 - Force brute répartie : après 30 échecs en une heure sur un compte, seules les IP d'où il s'est déjà connecté sont acceptées ; inscriptions limitées à 5 par heure et par IP
 - Mots de passe courants, trop simples ou reprenant le nom ou l'email refusés ; mot de passe redemandé pour créer une clé API ou un lien d'agenda
 - Derrière le proxy d'un hébergeur (AlwaysData), l'IP du visiteur et le HTTPS sont lus dans `X-Real-IP` / `X-Forwarded-Proto` (`app.trust_proxy`) ; vérification dans Admin > « Connexion vue par l'application »
+- Administration : fiche complète de chaque compte en **lecture seule** (créneaux, tâches, appareils, accès, export JSON) ; chaque consultation est enregistrée un an et visible par l'utilisateur dans Compte
 - Page **Vos données** (lien en pied de page) : ce qui est conservé, combien de temps, export et suppression ; adresse de contact facultative `app.contact_email`
 
 ## Installation
