@@ -601,6 +601,8 @@ body > main { flex: 1; width: 100%; }
 .nowrap { white-space: nowrap; }
 
 /* Page « Vos données » */
+.prose-page { width: 100%; max-width: 860px; min-width: 0; }
+.prose-page .table-wrap { overflow-x: auto; }
 .prose-page h2 { font-size: 1.1rem; margin: 1.5rem 0 .5rem; }
 .prose-page ul { padding-left: 1.2rem; line-height: 1.6; }
 .prose-page .table td { vertical-align: top; }

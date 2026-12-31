@@ -14,7 +14,7 @@ render_header('Vos données', $user, 'donnees');
   <p><?= e(app_name()) ?> conserve uniquement ce qu'il faut pour afficher votre emploi du temps et vous envoyer vos rappels. Rien n'est vendu, et aucun outil de publicité ni de mesure d'audience n'est utilisé.</p>
 
   <h2>Ce qui est conservé</h2>
-  <div class="table-wrap">
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Données conservées">
     <table class="table">
       <thead><tr><th>Donnée</th><th>Pourquoi</th><th>Combien de temps</th></tr></thead>
       <tbody>
